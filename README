@@ -134,3 +134,7 @@ See spec/0001-computational.md for the contracts and deliberate restrictions.
 Unit tests accompany the modules. The v2 branch must pass the existing
 build, unit, sanitizer, architecture and green gates before merging; no
 claim of passing those gates is made here.
+
+Dynamic transport benchmark: see bench/transport/README.md. Run
+"just bench-check" for differential verification or "just bench small"
+for complete workload timings against the direct C89 reference.

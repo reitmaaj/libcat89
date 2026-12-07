@@ -157,3 +157,23 @@ api-convention: build
 # CONVENTIONS.md section 14 error-surface check.
 error-convention:
 	sh scripts/check-error-convention.sh --lib .
+
+# End-to-end transport inference benchmark, separate optimized archive.
+bench-build:
+	mkdir -p build/bench
+	@for f in src/*.c; do \
+	    name=$(basename "$f" .c); \
+	    {{CC}} {{STRICT}} -O2 -Iinclude -Isrc -c "$f" -o "build/bench/$name.o" || exit 1; \
+	done
+	rm -f build/bench/libcat89.a
+	@objs=""; for f in src/*.c; do \
+	    name=$(basename "$f" .c); \
+	    objs="$objs build/bench/$name.o"; \
+	done; ar rcs build/bench/libcat89.a $objs
+	{{CC}} {{STRICT}} -O2 -Iinclude bench/transport/*.c build/bench/libcat89.a -o build/bench/transport
+
+bench-check: bench-build
+	./build/bench/transport verify small 12 7
+
+bench size="small" repeats="5" epochs="100" seed="7": bench-build
+	LC_ALL=C sh bench/transport/run.sh ./build/bench/transport "{{size}}" "{{repeats}}" "{{epochs}}" "{{seed}}"
