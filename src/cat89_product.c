@@ -721,3 +721,11 @@ const cat89_mor *cat89_product_right_mor(const cat89_category *product,
     m = pmor_read(mor);
     return m->rm;
 }
+
+int cat89_priv_product_is_square(const cat89_category *product,
+                                 const cat89_category *category)
+{
+    struct pctx *pc = cat89_priv_category_ctx_for(product, prod_dom_cb);
+
+    return pc != NULL && pc->left == category && pc->right == category;
+}

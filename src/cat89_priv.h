@@ -59,4 +59,7 @@ void *cat89_priv_category_ctx_for(
 
 int cat89_priv_finset_is_category(const cat89_category *category);
 
+int cat89_priv_product_is_square(const cat89_category *product,
+                                 const cat89_category *category);
+
 #endif

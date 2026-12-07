@@ -4,6 +4,7 @@
 /* Finite ordinals and total functions. No global enumeration. */
 #include <cat89.h>
 #include <cat89/pullback.h>
+#include <cat89/symmetric.h>
 
 cat89_status cat89_finset_category_new(const cat89_allocator *allocator,
                                       cat89_category **out_category,
@@ -30,5 +31,10 @@ cat89_status cat89_finset_apply(const cat89_category *category,
 cat89_status cat89_finset_pullback_new(cat89_category *category,
                                       const cat89_allocator *allocator,
                                       cat89_pullback **out);
+
+/* Cartesian tensor using row-major finite ordinals and singleton unit. */
+cat89_status cat89_finset_cartesian_new(cat89_category *category,
+                                       const cat89_allocator *allocator,
+                                       cat89_symmetric **out);
 
 #endif /* CAT89_FINSET_H */
