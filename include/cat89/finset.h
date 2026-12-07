@@ -4,6 +4,7 @@
 /* Finite ordinals and total functions. No global enumeration. */
 #include <cat89.h>
 #include <cat89/pullback.h>
+#include <cat89/predicate.h>
 #include <cat89/symmetric.h>
 
 cat89_status cat89_finset_category_new(const cat89_allocator *allocator,
@@ -36,5 +37,10 @@ cat89_status cat89_finset_pullback_new(cat89_category *category,
 cat89_status cat89_finset_cartesian_new(cat89_category *category,
                                        const cat89_allocator *allocator,
                                        cat89_symmetric **out);
+
+/* Boolean predicates are characteristic functions X -> [2]. */
+cat89_status cat89_finset_predicate_new(cat89_category *category,
+                                       const cat89_allocator *allocator,
+                                       cat89_predicate_doctrine **out);
 
 #endif /* CAT89_FINSET_H */
