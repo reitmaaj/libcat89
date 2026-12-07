@@ -1,0 +1,28 @@
+#ifndef CAT89_FINSET_H
+#define CAT89_FINSET_H
+
+/* Finite ordinals and total functions. No global enumeration. */
+#include <cat89.h>
+
+cat89_status cat89_finset_category_new(const cat89_allocator *allocator,
+                                      cat89_category **out_category,
+                                      cat89_eq **out_eq);
+
+/* Borrowed interned object, valid for the category lifetime. */
+cat89_status cat89_finset_obj(cat89_category *category, size_t cardinality,
+                             const cat89_obj **out_obj);
+
+/* Copies exactly length indices. Length must equal the domain cardinality.
+ * Each index must be smaller than the codomain cardinality. */
+cat89_status cat89_finset_mor(cat89_category *category, const cat89_obj *dom,
+                             const cat89_obj *cod, const size_t *mapping,
+                             size_t length, cat89_mor **out_mor);
+
+cat89_status cat89_finset_cardinality(const cat89_category *category,
+                                     const cat89_obj *obj, size_t *out_size);
+
+cat89_status cat89_finset_apply(const cat89_category *category,
+                               const cat89_mor *mor, size_t index,
+                               size_t *out_index);
+
+#endif /* CAT89_FINSET_H */

@@ -52,4 +52,9 @@ void cat89_priv_free(const cat89_allocator *allocator, void *ptr);
 /* Backend-private: return the category's ctx (for concrete-backend helpers). */
 void *cat89_priv_category_ctx(const cat89_category *category);
 
+/* Backend-private typed context lookup; no foreign context is inspected. */
+void *cat89_priv_category_ctx_for(
+    const cat89_category *category,
+    cat89_status (*dom)(void *, const cat89_mor *, const cat89_obj **));
+
 #endif

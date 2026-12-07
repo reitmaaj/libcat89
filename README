@@ -110,3 +110,10 @@ law-family checkers, hardening (allocator/callback failure + sanitizer-clean),
 and the ABI/architecture audit. Deferred to v2: adjunctions, monads,
 monoidal/enriched settings, profunctors/presheaves, Kan extensions,
 fibrations, higher categories, toposes, and model categories.
+
+## V2 development
+
+`cat89/finset.h` adds finite ordinals and total functions, with extensional
+equality, immutable mappings and checked composition. This is a backend for
+the category of finite sets, not the existing finite composition-table
+backend. Global enumeration is intentionally absent.

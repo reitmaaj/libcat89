@@ -429,6 +429,17 @@ void *cat89_priv_category_ctx(const cat89_category *category)
     return category->ctx;
 }
 
+void *cat89_priv_category_ctx_for(
+    const cat89_category *category,
+    cat89_status (*dom)(void *, const cat89_mor *, const cat89_obj **))
+{
+    if (category == NULL || category->ops.dom != dom)
+    {
+        return NULL;
+    }
+    return category->ctx;
+}
+
 #ifdef CAT89_TESTING
 
 void cat89_test_category_set_refs(cat89_category *category, unsigned long refs)
