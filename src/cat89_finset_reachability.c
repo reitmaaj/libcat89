@@ -11,10 +11,12 @@ struct cat89_finset_reachability
     const cat89_obj *vertices;
     const cat89_obj *edges;
     const cat89_obj *truth;
-    size_t n, m;
+    const cat89_obj *seed_domain;
+    size_t n, m, families, cells;
     size_t *source, *target, *offset, *incoming;
     size_t *seed, *enabled, *next_seed, *next_enabled, *distance;
-    size_t *queue;
+    size_t *queue, *added;
+    size_t additions;
     unsigned char *queued;
     size_t head, tail, count;
     int valid;
@@ -52,6 +54,7 @@ void cat89_finset_reachability_release(cat89_finset_reachability *r)
     cat89_priv_free(&a, r->next_enabled);
     cat89_priv_free(&a, r->distance);
     cat89_priv_free(&a, r->queue);
+    cat89_priv_free(&a, r->added);
     cat89_priv_free(&a, r->queued);
     cat89_category_release(r->category);
     cat89_priv_free(&a, r);
@@ -60,7 +63,7 @@ void cat89_finset_reachability_release(cat89_finset_reachability *r)
 static cat89_status arrays(cat89_finset_reachability *r)
 {
     size_t i, count;
-    size_t **slots[10];
+    size_t **slots[11];
     void *p;
     cat89_status st;
     slots[0] = &r->source;
@@ -73,9 +76,11 @@ static cat89_status arrays(cat89_finset_reachability *r)
     slots[7] = &r->distance;
     slots[8] = &r->queue;
     slots[9] = &r->offset;
+    slots[10] = &r->added;
     for (i = 0; i < sizeof(slots) / sizeof(slots[0]); ++i)
     {
-        count = i < 5 ? r->m : r->n;
+        count = i < 5 || i == 10 ? r->m :
+                (i < 8 ? r->cells : r->n);
         if (i == 9)
         {
             st = cat89_priv_size_add(count, 1, &count);
@@ -138,6 +143,10 @@ static cat89_status setup(cat89_finset_reachability *r,
     if (st == CAT89_OK)
         st = cat89_finset_obj(r->category, 2, &r->truth);
     if (st == CAT89_OK)
+        st = cat89_priv_size_mul(r->families, r->n, &r->cells);
+    if (st == CAT89_OK)
+        st = cat89_finset_obj(r->category, r->cells, &r->seed_domain);
+    if (st == CAT89_OK)
         st = arrays(r);
     if (st == CAT89_OK)
         st = cat89_finset_copy(r->category, s, r->source, r->m);
@@ -148,10 +157,10 @@ static cat89_status setup(cat89_finset_reachability *r,
     return st;
 }
 
-cat89_status cat89_finset_reachability_new(
+static cat89_status create(
     cat89_category *category, const cat89_mor *source,
-    const cat89_mor *target, const cat89_allocator *allocator,
-    cat89_finset_reachability **out)
+    const cat89_mor *target, size_t families,
+    const cat89_allocator *allocator, cat89_finset_reachability **out)
 {
     cat89_finset_reachability *r;
     cat89_status st;
@@ -174,6 +183,7 @@ cat89_status cat89_finset_reachability_new(
         *r = zero;
     }
     r->allocator = *allocator;
+    r->families = families;
     st = cat89_category_retain(category);
     if (st != CAT89_OK)
     {
@@ -189,6 +199,34 @@ cat89_status cat89_finset_reachability_new(
     }
     *out = r;
     return CAT89_OK;
+}
+
+cat89_status cat89_finset_reachability_new(
+    cat89_category *category, const cat89_mor *source,
+    const cat89_mor *target, const cat89_allocator *allocator,
+    cat89_finset_reachability **out)
+{
+    return create(category, source, target, 1, allocator, out);
+}
+
+cat89_status cat89_finset_reachability_new_family(
+    cat89_category *category, const cat89_obj *family,
+    const cat89_mor *source, const cat89_mor *target,
+    const cat89_allocator *allocator, cat89_finset_reachability **out)
+{
+    size_t count;
+    cat89_status st;
+    if (out == NULL)
+    {
+        return CAT89_INVALID;
+    }
+    *out = NULL;
+    st = cat89_finset_cardinality(category, family, &count);
+    if (st != CAT89_OK)
+    {
+        return st;
+    }
+    return create(category, source, target, count, allocator, out);
 }
 
 static cat89_status predicate(cat89_finset_reachability *r,
@@ -227,18 +265,18 @@ static size_t dequeue(cat89_finset_reachability *r)
     return v;
 }
 
-static void relax(cat89_finset_reachability *r, size_t e)
+static void relax(cat89_finset_reachability *r, size_t *distance, size_t e)
 {
     size_t from = r->source[e], to = r->target[e];
-    size_t d = r->distance[to];
-    if (r->next_enabled[e] && d != INF && d + 1 < r->distance[from])
+    size_t d = distance[to];
+    if (r->next_enabled[e] && d != INF && d + 1 < distance[from])
     {
-        r->distance[from] = d + 1;
+        distance[from] = d + 1;
         enqueue(r, from);
     }
 }
 
-static void propagate(cat89_finset_reachability *r)
+static void propagate(cat89_finset_reachability *r, size_t *distance)
 {
     size_t v, k;
     while (r->count != 0)
@@ -246,49 +284,82 @@ static void propagate(cat89_finset_reachability *r)
         v = dequeue(r);
         for (k = r->offset[v]; k < r->offset[v + 1]; ++k)
         {
-            relax(r, r->incoming[k]);
+            relax(r, distance, r->incoming[k]);
         }
     }
 }
 
-static int recompute(const cat89_finset_reachability *r)
+/* Classify the common edge change once, not once per family member. */
+static int edge_changes(cat89_finset_reachability *r)
 {
     size_t e;
-    if (!r->valid || memcmp(r->seed, r->next_seed,
-                           r->n * sizeof(size_t)) != 0)
+    r->additions = 0;
+    if (!r->valid)
+    {
         return 1;
+    }
     for (e = 0; e < r->m; ++e)
     {
         if (r->enabled[e] && !r->next_enabled[e])
+        {
             return 1;
+        }
+        if (!r->enabled[e] && r->next_enabled[e])
+        {
+            r->added[r->additions++] = e;
+        }
     }
     return 0;
 }
 
-static void solve(cat89_finset_reachability *r)
+static void solve_row(cat89_finset_reachability *r, size_t row, int reset)
 {
-    size_t i;
+    size_t i, offset = row * r->n;
+    size_t *distance = r->distance + offset;
+    const size_t *seed = r->next_seed + offset;
+    reset = reset || memcmp(r->seed + offset, seed,
+                            r->n * sizeof(size_t)) != 0;
+    if (!reset && r->additions == 0)
+    {
+        return;
+    }
     r->head = r->tail = r->count = 0;
     memset(r->queued, 0, r->n);
-    if (recompute(r))
+    if (reset)
     {
         for (i = 0; i < r->n; ++i)
         {
-            r->distance[i] = r->next_seed[i] ? 0 : INF;
-            if (r->next_seed[i])
+            distance[i] = seed[i] ? 0 : INF;
+            if (seed[i])
+            {
                 enqueue(r, i);
+            }
         }
     }
     else
     {
-        for (i = 0; i < r->m; ++i)
+        for (i = 0; i < r->additions; ++i)
         {
-            if (!r->enabled[i] && r->next_enabled[i])
-                relax(r, i);
+            relax(r, distance, r->added[i]);
         }
     }
-    propagate(r);
-    memcpy(r->seed, r->next_seed, r->n * sizeof(size_t));
+    propagate(r, distance);
+}
+
+static void solve(cat89_finset_reachability *r)
+{
+    size_t row;
+    int reset = edge_changes(r);
+    /* Each fibre has its own seeds and distances, but the queue and
+     * incidence index are shared. There are no cross-fibre edges. */
+    if (r->n != 0)
+    {
+        for (row = 0; row < r->families; ++row)
+        {
+            solve_row(r, row, reset);
+        }
+    }
+    memcpy(r->seed, r->next_seed, r->cells * sizeof(size_t));
     memcpy(r->enabled, r->next_enabled, r->m * sizeof(size_t));
     r->valid = 1;
 }
@@ -300,9 +371,9 @@ cat89_status cat89_finset_reachability_update(
     cat89_status st;
     if (r == NULL)
         return CAT89_INVALID;
-    if (length != r->n || (length != 0 && distance == NULL))
+    if (length != r->cells || (length != 0 && distance == NULL))
         return CAT89_DOMAIN;
-    st = predicate(r, seed, r->vertices, r->next_seed, r->n);
+    st = predicate(r, seed, r->seed_domain, r->next_seed, r->cells);
     if (st == CAT89_OK)
         st = predicate(r, enabled, r->edges, r->next_enabled, r->m);
     if (st != CAT89_OK)
