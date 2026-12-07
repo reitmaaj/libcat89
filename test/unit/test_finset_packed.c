@@ -6,10 +6,10 @@ int cat89_test_failures = 0;
 
 static void check_size(size_t n)
 {
-    cat89_category *c = NULL;
+    cat89_category *c = NULL, *foreign = NULL;
     cat89_eq *eq = NULL;
     cat89_predicate_doctrine *d = NULL;
-    const cat89_obj *a = NULL, *b = NULL;
+    const cat89_obj *a = NULL, *b = NULL, *other = NULL;
     cat89_mor *p = NULL, *q = NULL, *r = NULL, *id = NULL, *f = NULL;
     size_t map[2 * sizeof(unsigned long) * CHAR_BIT + 1];
     size_t values[2 * sizeof(unsigned long) * CHAR_BIT + 1];
@@ -41,6 +41,11 @@ static void check_size(size_t n)
         T_EQ_UL(values[i], map[i]);
     }
     T_STATUS(cat89_finset_copy(c, p, values, n + 1), CAT89_DOMAIN);
+    T_STATUS(cat89_finset_category_new(NULL, &foreign, NULL), CAT89_OK);
+    T_STATUS(cat89_finset_obj(foreign, n, &other), CAT89_OK);
+    T_ASSERT(!cat89_owns_obj(c, other));
+    T_STATUS(cat89_finset_copy(foreign, p, values, n), CAT89_INVALID);
+    cat89_category_release(foreign);
     cat89_mor_release(c, f);
     cat89_mor_release(c, id);
     cat89_mor_release(c, r);

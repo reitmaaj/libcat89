@@ -1,4 +1,5 @@
 #include <cat89/finset_reachability.h>
+#include <cat89/finset.h>
 #include <test.h>
 
 int cat89_test_failures = 0;
@@ -30,6 +31,9 @@ int main(void)
     size_t seeds[] = {0, 0, 0, 1};
     size_t chain[] = {1, 1, 1, 0}, shortcut[] = {1, 1, 1, 1};
     size_t cut[] = {1, 0, 1, 0};
+    size_t no_seeds[] = {0, 0, 0, 0};
+    size_t result[4];
+    cat89_mor *none = NULL, *enabled = NULL;
     T_START();
     T_STATUS(cat89_finset_category_new(NULL, &c, NULL), CAT89_OK);
     T_STATUS(cat89_finset_obj(c, 4, &v), CAT89_OK);
@@ -44,6 +48,17 @@ int main(void)
     check(r, c, e, truth, seed, shortcut, 1, 2, 1);
     check(r, c, e, truth, seed, cut, (size_t)-1, (size_t)-1, 1);
     check(r, c, e, truth, seed, chain, 3, 2, 1);
+    T_STATUS(cat89_finset_mor(c, v, truth, no_seeds, 4, &none), CAT89_OK);
+    T_STATUS(cat89_finset_mor(c, e, truth, chain, 4, &enabled), CAT89_OK);
+    T_STATUS(cat89_finset_reachability_update(r, none, enabled, result, 4),
+             CAT89_OK);
+    T_EQ_UL(result[0], (size_t)-1);
+    T_EQ_UL(result[3], (size_t)-1);
+    T_STATUS(cat89_finset_reachability_update(r, seed, enabled, result, 3),
+             CAT89_DOMAIN);
+    check(r, c, e, truth, seed, chain, 3, 2, 1);
+    cat89_mor_release(c, none);
+    cat89_mor_release(c, enabled);
     cat89_finset_reachability_release(r);
     cat89_mor_release(c, seed);
     cat89_mor_release(c, s);
