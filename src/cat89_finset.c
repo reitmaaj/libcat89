@@ -446,3 +446,8 @@ cat89_status cat89_finset_apply(const cat89_category *category,
     *out_index = f->map[index];
     return CAT89_OK;
 }
+
+int cat89_priv_finset_is_category(const cat89_category *category)
+{
+    return context(category) != NULL;
+}

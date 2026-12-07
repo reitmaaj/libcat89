@@ -3,6 +3,7 @@
 
 /* Finite ordinals and total functions. No global enumeration. */
 #include <cat89.h>
+#include <cat89/pullback.h>
 
 cat89_status cat89_finset_category_new(const cat89_allocator *allocator,
                                       cat89_category **out_category,
@@ -24,5 +25,10 @@ cat89_status cat89_finset_cardinality(const cat89_category *category,
 cat89_status cat89_finset_apply(const cat89_category *category,
                                const cat89_mor *mor, size_t index,
                                size_t *out_index);
+
+/* Direct finite-set pullbacks; no enumeration of the ambient category. */
+cat89_status cat89_finset_pullback_new(cat89_category *category,
+                                      const cat89_allocator *allocator,
+                                      cat89_pullback **out);
 
 #endif /* CAT89_FINSET_H */

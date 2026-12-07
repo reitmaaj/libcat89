@@ -57,4 +57,6 @@ void *cat89_priv_category_ctx_for(
     const cat89_category *category,
     cat89_status (*dom)(void *, const cat89_mor *, const cat89_obj **));
 
+int cat89_priv_finset_is_category(const cat89_category *category);
+
 #endif
