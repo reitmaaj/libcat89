@@ -62,14 +62,17 @@ int main(int argc, char **argv)
     size_t epochs, i, iterations = 0;
     unsigned long seed, checksum = 2166136261UL;
     clock_t start, ready, end;
-    int verify, native, indexed;
+    int verify, native, indexed, family;
     transport_require(argc == 5,
-                      "usage: transport categorical|indexed|reference|verify|verify-indexed SIZE EPOCHS SEED");
+                      "usage: transport categorical|indexed|family|reference|verify|verify-indexed|verify-family SIZE EPOCHS SEED");
     verify = strcmp(argv[1], "verify") == 0 ||
-             strcmp(argv[1], "verify-indexed") == 0;
+             strcmp(argv[1], "verify-indexed") == 0 ||
+             strcmp(argv[1], "verify-family") == 0;
     indexed = strcmp(argv[1], "indexed") == 0 ||
               strcmp(argv[1], "verify-indexed") == 0;
-    native = strcmp(argv[1], "categorical") == 0 || indexed;
+    family = strcmp(argv[1], "family") == 0 ||
+             strcmp(argv[1], "verify-family") == 0;
+    native = strcmp(argv[1], "categorical") == 0 || indexed || family;
     transport_require(verify || native || strcmp(argv[1], "reference") == 0,
                       "unknown mode");
     p = preset(argv[2]);
@@ -83,7 +86,7 @@ int main(int argc, char **argv)
     inference_init(&n, &ia);
     if (native || verify)
     {
-        c = categorical_new(&n, indexed);
+        c = categorical_new(&n, indexed, family);
     }
     if (verify)
     {

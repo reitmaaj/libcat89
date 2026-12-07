@@ -6,6 +6,12 @@ preset=$2
 repeats=$3
 epochs=$4
 seed=$5
+selection=${6:-all}
+case "$selection" in
+    all) modes='categorical indexed family reference' ;;
+    fast) modes='indexed family reference' ;;
+    *) echo "invalid solver selection" >&2; exit 1 ;;
+esac
 case "$repeats" in
     ''|*[!0-9]*) echo "invalid repetition count" >&2; exit 1 ;;
 esac
@@ -13,14 +19,20 @@ esac
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT HUP INT TERM
 header=mode,size,seed,epochs,vertices,edges,agents,destinations,init_cpu_s,epochs_cpu_s,native_peak_bytes,native_allocations,fixedpoint_passes,completed,checksum,wall_s,peak_rss_kib
-verified=$("$binary" verify "$preset" "$epochs" "$seed")
-expected=$(printf '%s\n' "$verified" | cut -d, -f15)
 verified_indexed=$("$binary" verify-indexed "$preset" "$epochs" "$seed")
-[ "$(printf '%s\n' "$verified_indexed" | cut -d, -f15)" = "$expected" ] ||
-    { echo "indexed verification checksum mismatch" >&2; exit 1; }
-printf 'verified: %s\n' "$verified" "$verified_indexed" >&2
+expected=$(printf '%s\n' "$verified_indexed" | cut -d, -f15)
+verified_family=$("$binary" verify-family "$preset" "$epochs" "$seed")
+[ "$(printf '%s\n' "$verified_family" | cut -d, -f15)" = "$expected" ] ||
+    { echo "family verification checksum mismatch" >&2; exit 1; }
+printf 'verified: %s\n' "$verified_indexed" "$verified_family" >&2
+if [ "$selection" = all ]; then
+    verified=$("$binary" verify "$preset" "$epochs" "$seed")
+    [ "$(printf '%s\n' "$verified" | cut -d, -f15)" = "$expected" ] ||
+        { echo "categorical verification checksum mismatch" >&2; exit 1; }
+    printf 'verified: %s\n' "$verified" >&2
+fi
 printf '%s\n' "$header"
-for mode in categorical indexed reference; do
+for mode in $modes; do
     i=0
     while [ "$i" -lt "$repeats" ]; do
         row=$(/usr/bin/time -f '%e,%M' -o "$tmp/time" "$binary" "$mode" "$preset" "$epochs" "$seed")

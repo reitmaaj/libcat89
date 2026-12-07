@@ -179,6 +179,13 @@ bench-check: bench-build
 	@row=$(./build/bench/transport verify-indexed small 12 7) && \
 	    printf '%s\n' "$row" && \
 	    test "$(printf '%s\n' "$row" | cut -d, -f15)" = "54b6a8aa"
+	@row=$(./build/bench/transport verify-family small 12 7) && \
+	    printf '%s\n' "$row" && \
+	    test "$(printf '%s\n' "$row" | cut -d, -f15)" = "54b6a8aa"
 
 bench size="small" repeats="5" epochs="100" seed="7": bench-build
 	LC_ALL=C sh bench/transport/run.sh ./build/bench/transport "{{size}}" "{{repeats}}" "{{epochs}}" "{{seed}}"
+
+# Compare indexed implementations without the slow synchronous solver.
+bench-family size="small" repeats="5" epochs="100" seed="7": bench-build
+	LC_ALL=C sh bench/transport/run.sh ./build/bench/transport "{{size}}" "{{repeats}}" "{{epochs}}" "{{seed}}" fast

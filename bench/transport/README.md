@@ -131,3 +131,28 @@ The fixedpoint_passes column is zero for indexed/reference because those
 solvers do not execute the synchronous equality-based iterator; it does
 not measure their graph traversal effort. The original implementation
 remains available at commit feba247 for pre-optimization comparison.
+
+## Shared-topology family mode
+
+"family" evaluates the implicit product span F x X <- F x E -> F x X
+using the original span and one shared open-edge predicate. Its seed
+predicate and output use row-major F x X order. No product edge object,
+lifted edge predicate or replicated incidence index is needed. The
+ordinary "indexed" mode retains its explicit product construction for
+comparison. Both use the same local inference and arbitration.
+
+    just bench-check
+    just bench-family large 5 100 7
+    just bench-family stress 3 100 7
+
+The fast target verifies indexed and family modes independently against
+BFS and measures those two plus reference, omitting the synchronous
+solver. The complete bench target still measures all four modes. CSV
+columns, seeds and expected semantic checksums are unchanged. The new
+family mode has zero synchronous fixed-point passes.
+
+Persistent topology and scratch storage scale as O(E+V); seed and
+distance tables scale as O(F*V). Edge changes are classified once for
+the whole family. A changed seed invalidates only its fibre. A deletion
+still invalidates all fibres; additions propagate distance decreases.
+No measured improvement is claimed until native runs complete.

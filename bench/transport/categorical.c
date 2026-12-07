@@ -102,6 +102,7 @@ struct categorical
     cat89_mor *pair_edge;
     cat89_mor *seed;
     cat89_finset_reachability *reach;
+    int family;
 };
 
 static const cat89_obj *ordinal(struct categorical *c, size_t n)
@@ -173,10 +174,11 @@ static void build_seed(struct categorical *c)
     free(map);
 }
 
-struct categorical *categorical_new(const struct network *n, int indexed)
+struct categorical *categorical_new(const struct network *n, int indexed, int family)
 {
     struct categorical *c = transport_alloc(1, sizeof(*c));
     c->n = n;
+    c->family = family;
     c->allocator.ctx = &c->counts;
     c->allocator.alloc = tracked_alloc;
     c->allocator.realloc = tracked_realloc;
@@ -191,12 +193,19 @@ struct categorical *categorical_new(const struct network *n, int indexed)
     c->edges = ordinal(c, n->edges);
     c->agents = ordinal(c, n->agents);
     c->dv = ordinal(c, n->destinations * n->vertices);
-    c->de = ordinal(c, n->destinations * n->edges);
     c->truth = cat89_predicate_truth(c->logic);
     c->source = function(c, c->edges, c->vertices, n->source, n->edges);
     c->target = function(c, c->edges, c->vertices, n->target, n->edges);
-    build_pairs(c);
     build_seed(c);
+    if (family)
+    {
+        transport_status(cat89_finset_reachability_new_family(
+            c->category, ordinal(c, n->destinations), c->source,
+            c->target, &c->allocator, &c->reach));
+        return c;
+    }
+    c->de = ordinal(c, n->destinations * n->edges);
+    build_pairs(c);
     if (indexed)
     {
         transport_status(cat89_finset_reachability_new(
@@ -362,7 +371,14 @@ void categorical_infer(struct categorical *c, const struct world *w,
                        struct inference *out)
 {
     cat89_mor *open = function(c, c->edges, c->truth, w->open, c->n->edges);
-    if (c->reach != NULL)
+    if (c->family)
+    {
+        transport_status(cat89_finset_reachability_update(
+            c->reach, c->seed, open, out->distance,
+            c->n->destinations * c->n->vertices));
+        out->iterations = 0;
+    }
+    else if (c->reach != NULL)
     {
         cat89_mor *lifted = NULL;
         transport_status(cat89_predicate_reindex(c->logic, c->pair_edge,
