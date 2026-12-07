@@ -144,3 +144,9 @@ identities are implicit and cat89_finset_copy exports a complete map.
 See cat89/finset_reachability.h for an optional indexed least-fixed-point
 capability with incremental edge additions and safe deletion fallback.
 The transport benchmark compares dense, indexed and direct C89 modes.
+
+Indexed free categories: cat89_free_category_new_indexed accepts a stable
+vertex hash consistent with the provider's vertex_same equivalence. The
+legacy constructor remains available for graphs without a hash. Indexed
+interning uses checked growing buckets and retains canonical object handles;
+collisions still use provider equality. Path semantics are unchanged.

@@ -7,6 +7,8 @@ struct fv
 {
     const void *vertex;
     struct fv *next;
+    struct fv *bucket_next;
+    size_t hash;
 };
 
 struct fmor
@@ -25,6 +27,10 @@ struct free_ctx
     cat89_free_graph_ops ops;
     void *graph_ctx;
     struct fv *vertices;
+    cat89_free_vertex_hash hash;
+    struct fv **buckets;
+    size_t bucket_count;
+    size_t vertex_count;
     struct fmor *live_mors;
     cat89_category *category;
 };
@@ -48,7 +54,7 @@ static int free_obj_same_cb(void *ctx, const cat89_obj *a, const cat89_obj *b)
     return result;
 }
 
-static struct fv *find_vertex(struct free_ctx *fc, const void *vertex)
+static struct fv *find_vertex_linear(struct free_ctx *fc, const void *vertex)
 {
     struct fv *o;
     int same;
@@ -64,16 +70,107 @@ static struct fv *find_vertex(struct free_ctx *fc, const void *vertex)
     return NULL;
 }
 
+static struct fv *find_vertex_indexed(struct free_ctx *fc,
+                                       const void *vertex, size_t hash)
+{
+    struct fv *o;
+
+    if (fc->bucket_count == 0)
+    {
+        return NULL;
+    }
+    o = fc->buckets[hash % fc->bucket_count];
+    for (; o != NULL; o = o->bucket_next)
+    {
+        if (o->hash == hash &&
+            fc->ops.vertex_same(fc->graph_ctx, o->vertex, vertex))
+        {
+            return o;
+        }
+    }
+    return NULL;
+}
+
+static void index_insert(struct free_ctx *fc, struct fv *o)
+{
+    size_t i = o->hash % fc->bucket_count;
+
+    o->bucket_next = fc->buckets[i];
+    fc->buckets[i] = o;
+}
+
+static cat89_status index_grow(struct free_ctx *fc)
+{
+    size_t capacity;
+    size_t bytes;
+    size_t i;
+    struct fv **buckets;
+    struct fv *o;
+
+    capacity = 16;
+    if (fc->bucket_count != 0 &&
+        cat89_priv_size_mul(fc->bucket_count, 2, &capacity) != CAT89_OK)
+    {
+        return CAT89_NOMEM;
+    }
+    if (cat89_priv_size_mul(capacity, sizeof(*buckets), &bytes) != CAT89_OK)
+    {
+        return CAT89_NOMEM;
+    }
+    buckets = cat89_priv_alloc(&fc->allocator, bytes);
+    if (buckets == NULL)
+    {
+        return CAT89_NOMEM;
+    }
+    for (i = 0; i < capacity; i = i + 1)
+    {
+        buckets[i] = NULL;
+    }
+    if (fc->buckets != NULL)
+    {
+        cat89_priv_free(&fc->allocator, fc->buckets);
+    }
+    fc->buckets = buckets;
+    fc->bucket_count = capacity;
+    for (o = fc->vertices; o != NULL; o = o->next)
+    {
+        index_insert(fc, o);
+    }
+    return CAT89_OK;
+}
+
 static cat89_status intern_vertex(struct free_ctx *fc, const void *vertex,
                                   struct fv **out)
 {
     struct fv *o;
+    size_t hash = 0;
+    cat89_status st;
 
-    o = find_vertex(fc, vertex);
+    if (vertex == NULL)
+    {
+        return CAT89_INVALID;
+    }
+    if (fc->hash != NULL)
+    {
+        hash = fc->hash(fc->graph_ctx, vertex);
+        o = find_vertex_indexed(fc, vertex, hash);
+    }
+    else
+    {
+        o = find_vertex_linear(fc, vertex);
+    }
     if (o != NULL)
     {
         *out = o;
         return CAT89_OK;
+    }
+    if (fc->hash != NULL && fc->vertex_count >= fc->bucket_count)
+    {
+        st = index_grow(fc);
+        if (st != CAT89_OK)
+        {
+            return st;
+        }
     }
     o = cat89_priv_alloc(&fc->allocator, sizeof(*o));
     if (o == NULL)
@@ -81,8 +178,15 @@ static cat89_status intern_vertex(struct free_ctx *fc, const void *vertex,
         return CAT89_NOMEM;
     }
     o->vertex = vertex;
+    o->hash = hash;
+    o->bucket_next = NULL;
     o->next = fc->vertices;
     fc->vertices = o;
+    if (fc->hash != NULL)
+    {
+        index_insert(fc, o);
+        fc->vertex_count = fc->vertex_count + 1;
+    }
     *out = o;
     return CAT89_OK;
 }
@@ -328,6 +432,10 @@ static void free_destroy_cb(void *ctx)
     {
         o = free_vertex_one(fc, o);
     }
+    if (fc->buckets != NULL)
+    {
+        cat89_priv_free(&fc->allocator, fc->buckets);
+    }
     cat89_priv_free(&fc->allocator, fc);
 }
 
@@ -381,10 +489,11 @@ static const cat89_allocator *resolve_alloc(const cat89_allocator *allocator)
     return actual;
 }
 
-cat89_status cat89_free_category_new(const cat89_free_graph_ops *ops,
-                                     void *graph_ctx,
-                                     const cat89_allocator *allocator,
-                                     cat89_category **out_category)
+static cat89_status free_category_new(const cat89_free_graph_ops *ops,
+                                       cat89_free_vertex_hash hash,
+                                       void *graph_ctx,
+                                       const cat89_allocator *allocator,
+                                       cat89_category **out_category)
 {
     struct free_ctx *fc;
     const cat89_allocator *actual;
@@ -423,6 +532,10 @@ cat89_status cat89_free_category_new(const cat89_free_graph_ops *ops,
     fc->ops = *ops;
     fc->graph_ctx = graph_ctx;
     fc->vertices = NULL;
+    fc->hash = hash;
+    fc->buckets = NULL;
+    fc->bucket_count = 0;
+    fc->vertex_count = 0;
     fc->live_mors = NULL;
     fc->category = NULL;
 
@@ -434,6 +547,30 @@ cat89_status cat89_free_category_new(const cat89_free_graph_ops *ops,
     }
     *out_category = fc->category;
     return CAT89_OK;
+}
+
+cat89_status cat89_free_category_new(const cat89_free_graph_ops *ops,
+                                     void *graph_ctx,
+                                     const cat89_allocator *allocator,
+                                     cat89_category **out_category)
+{
+    return free_category_new(ops, NULL, graph_ctx, allocator, out_category);
+}
+
+cat89_status cat89_free_category_new_indexed(
+    const cat89_free_graph_ops *ops, cat89_free_vertex_hash hash,
+    void *graph_ctx, const cat89_allocator *allocator,
+    cat89_category **out_category)
+{
+    if (hash == NULL)
+    {
+        if (out_category != NULL)
+        {
+            *out_category = NULL;
+        }
+        return CAT89_INVALID;
+    }
+    return free_category_new(ops, hash, graph_ctx, allocator, out_category);
 }
 
 cat89_status cat89_free_obj(cat89_category *category, const void *vertex,
@@ -456,7 +593,11 @@ cat89_status cat89_free_obj(cat89_category *category, const void *vertex,
     {
         return CAT89_INVALID;
     }
-    fc = cat89_priv_category_ctx(category);
+    fc = cat89_priv_category_ctx_for(category, free_dom_cb);
+    if (fc == NULL)
+    {
+        return CAT89_INVALID;
+    }
     st = intern_vertex(fc, vertex, &o);
     if (st != CAT89_OK)
     {
@@ -490,7 +631,11 @@ cat89_status cat89_free_edge(cat89_category *category, const void *edge,
     {
         return CAT89_INVALID;
     }
-    fc = cat89_priv_category_ctx(category);
+    fc = cat89_priv_category_ctx_for(category, free_dom_cb);
+    if (fc == NULL)
+    {
+        return CAT89_INVALID;
+    }
 
     svertex = fc->ops.edge_source(fc->graph_ctx, edge);
     tvertex = fc->ops.edge_target(fc->graph_ctx, edge);

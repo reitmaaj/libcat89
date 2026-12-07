@@ -25,6 +25,18 @@ cat89_status cat89_free_category_new(const cat89_free_graph_ops *ops,
                                      const cat89_allocator *allocator,
                                      cat89_category **out_category);
 
+/* Optional stable hash of a provider vertex. Equal vertices must have equal
+ * hashes throughout the category lifetime. Unequal vertices may collide.
+ * The callback must not allocate or fail. Equality remains vertex_same.
+ * This constructor preserves the legacy graph-ops ABI and enables indexed
+ * interning; the original constructor requires no hashing capability. */
+typedef size_t (*cat89_free_vertex_hash)(void *ctx, const void *vertex);
+
+cat89_status cat89_free_category_new_indexed(
+    const cat89_free_graph_ops *ops, cat89_free_vertex_hash hash,
+    void *graph_ctx, const cat89_allocator *allocator,
+    cat89_category **out_category);
+
 /* Borrowed object handle (interned) for a graph vertex. */
 cat89_status cat89_free_obj(cat89_category *category, const void *vertex,
                             const cat89_obj **out_obj);

@@ -1,6 +1,7 @@
 /* cat89_test_free.c - free category over a small directed graph. */
 #include <cat89/free.h>
 #include <test.h>
+#include <cat89/finset.h>
 
 int cat89_test_failures = 0;
 
@@ -114,9 +115,82 @@ static void test_paths(void)
     cat89_category_release(cat);
 }
 
+static size_t counted_hash(void *ctx, const void *v)
+{
+    const int *x = v;
+    (void)ctx;
+    return (size_t)*x;
+}
+
+static size_t collision_hash(void *ctx, const void *v)
+{
+    (void)ctx;
+    (void)v;
+    return 0;
+}
+
+static int counted_same(void *ctx, const void *a, const void *b)
+{
+    size_t *count = ctx;
+
+    *count = *count + 1;
+    return g_vertex_same(NULL, a, b);
+}
+
+static void test_indexed(cat89_free_vertex_hash hash, int collisions)
+{
+    cat89_category *cat = NULL;
+    cat89_category *foreign = NULL;
+    cat89_eq *eq = NULL;
+    cat89_free_graph_ops ops;
+    const cat89_obj *objects[257];
+    int labels[257];
+    size_t i;
+    size_t calls = 0;
+    int alias;
+    const cat89_obj *o = NULL;
+    cat89_mor *edge = NULL;
+    struct edge e = {0, 256, 1};
+
+    ops.vertex_same = counted_same;
+    ops.edge_source = g_edge_source;
+    ops.edge_target = g_edge_target;
+    T_STATUS(cat89_free_category_new_indexed(&ops, hash, &calls, NULL, &cat),
+             CAT89_OK);
+    for (i = 0; i < 257; i = i + 1)
+    {
+        labels[i] = (int)i;
+        T_STATUS(cat89_free_obj(cat, &labels[i], &objects[i]), CAT89_OK);
+    }
+    for (i = 0; i < 257; i = i + 1)
+    {
+        alias = (int)i;
+        T_STATUS(cat89_free_obj(cat, &alias, &o), CAT89_OK);
+        T_ASSERT(o == objects[i]);
+    }
+    if (!collisions)
+    {
+        T_EQ_UL(calls, 257);
+    }
+    T_STATUS(cat89_free_edge(cat, &e, &edge), CAT89_OK);
+    T_STATUS(cat89_dom(cat, edge, &o), CAT89_OK);
+    T_ASSERT(o == objects[0]);
+    T_STATUS(cat89_cod(cat, edge, &o), CAT89_OK);
+    T_ASSERT(o == objects[256]);
+    cat89_mor_release(cat, edge);
+    T_STATUS(cat89_finset_category_new(NULL, &foreign, &eq), CAT89_OK);
+    T_STATUS(cat89_free_obj(foreign, &alias, &o), CAT89_INVALID);
+    T_ASSERT(o == NULL);
+    cat89_eq_release(eq);
+    cat89_category_release(foreign);
+    cat89_category_release(cat);
+}
+
 int main(void)
 {
     T_START();
     test_paths();
+    test_indexed(counted_hash, 0);
+    test_indexed(collision_hash, 1);
     return T_END() ? 0 : 1;
 }
