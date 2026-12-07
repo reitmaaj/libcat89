@@ -138,3 +138,9 @@ claim of passing those gates is made here.
 Dynamic transport benchmark: see bench/transport/README.md. Run
 "just bench-check" for differential verification or "just bench small"
 for complete workload timings against the direct C89 reference.
+
+Performance extension: finite truth-valued maps are packed internally;
+identities are implicit and cat89_finset_copy exports a complete map.
+See cat89/finset_reachability.h for an optional indexed least-fixed-point
+capability with incremental edge additions and safe deletion fallback.
+The transport benchmark compares dense, indexed and direct C89 modes.

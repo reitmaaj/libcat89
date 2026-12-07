@@ -1,5 +1,6 @@
 #include "cat89_priv.h"
 #include <cat89/finset_reachability.h>
+#include <cat89/finset.h>
 
 #define INF ((size_t)-1)
 
@@ -59,11 +60,19 @@ void cat89_finset_reachability_release(cat89_finset_reachability *r)
 static cat89_status arrays(cat89_finset_reachability *r)
 {
     size_t i, count;
-    size_t **slots[] = {&r->source, &r->target, &r->incoming,
-                        &r->enabled, &r->next_enabled, &r->seed,
-                        &r->next_seed, &r->distance, &r->queue, &r->offset};
+    size_t **slots[10];
     void *p;
     cat89_status st;
+    slots[0] = &r->source;
+    slots[1] = &r->target;
+    slots[2] = &r->incoming;
+    slots[3] = &r->enabled;
+    slots[4] = &r->next_enabled;
+    slots[5] = &r->seed;
+    slots[6] = &r->next_seed;
+    slots[7] = &r->distance;
+    slots[8] = &r->queue;
+    slots[9] = &r->offset;
     for (i = 0; i < sizeof(slots) / sizeof(slots[0]); ++i)
     {
         count = i < 5 ? r->m : r->n;

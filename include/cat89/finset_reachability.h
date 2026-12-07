@@ -1,7 +1,7 @@
 #ifndef CAT89_FINSET_REACHABILITY_H
 #define CAT89_FINSET_REACHABILITY_H
 
-#include <cat89/finset.h>
+#include <cat89.h>
 
 /* Indexed least fixed point for the finite relation X <- E -> X.
  * For seed S and enabled edges P, compute

@@ -2,6 +2,7 @@
 
 #include <cat89/finset.h>
 #include <cat89/fixpoint.h>
+#include <cat89/finset_reachability.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -100,6 +101,7 @@ struct categorical
     cat89_mor *pair_target;
     cat89_mor *pair_edge;
     cat89_mor *seed;
+    cat89_finset_reachability *reach;
 };
 
 static const cat89_obj *ordinal(struct categorical *c, size_t n)
@@ -171,7 +173,7 @@ static void build_seed(struct categorical *c)
     free(map);
 }
 
-struct categorical *categorical_new(const struct network *n)
+struct categorical *categorical_new(const struct network *n, int indexed)
 {
     struct categorical *c = transport_alloc(1, sizeof(*c));
     c->n = n;
@@ -195,6 +197,16 @@ struct categorical *categorical_new(const struct network *n)
     c->target = function(c, c->edges, c->vertices, n->target, n->edges);
     build_pairs(c);
     build_seed(c);
+    if (indexed)
+    {
+        transport_status(cat89_finset_reachability_new(
+            c->category, c->pair_source, c->pair_target, &c->allocator,
+            &c->reach));
+        release(c, c->pair_source);
+        release(c, c->pair_target);
+        c->pair_source = NULL;
+        c->pair_target = NULL;
+    }
     return c;
 }
 
@@ -350,7 +362,21 @@ void categorical_infer(struct categorical *c, const struct world *w,
                        struct inference *out)
 {
     cat89_mor *open = function(c, c->edges, c->truth, w->open, c->n->edges);
-    reachability(c, open, out);
+    if (c->reach != NULL)
+    {
+        cat89_mor *lifted = NULL;
+        transport_status(cat89_predicate_reindex(c->logic, c->pair_edge,
+                                                  open, &lifted));
+        transport_status(cat89_finset_reachability_update(
+            c->reach, c->seed, lifted, out->distance,
+            c->n->destinations * c->n->vertices));
+        release(c, lifted);
+        out->iterations = 0;
+    }
+    else
+    {
+        reachability(c, open, out);
+    }
     local_inference(c, w, open, out);
     release(c, open);
 }
@@ -358,6 +384,7 @@ void categorical_infer(struct categorical *c, const struct world *w,
 struct counters categorical_free(struct categorical *c)
 {
     struct counters result;
+    cat89_finset_reachability_release(c->reach);
     release(c, c->seed);
     release(c, c->pair_edge);
     release(c, c->pair_target);

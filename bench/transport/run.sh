@@ -15,9 +15,12 @@ trap 'rm -rf "$tmp"' EXIT HUP INT TERM
 header=mode,size,seed,epochs,vertices,edges,agents,destinations,init_cpu_s,epochs_cpu_s,native_peak_bytes,native_allocations,fixedpoint_passes,completed,checksum,wall_s,peak_rss_kib
 verified=$("$binary" verify "$preset" "$epochs" "$seed")
 expected=$(printf '%s\n' "$verified" | cut -d, -f15)
-printf 'verified: %s\n' "$verified" >&2
+verified_indexed=$("$binary" verify-indexed "$preset" "$epochs" "$seed")
+[ "$(printf '%s\n' "$verified_indexed" | cut -d, -f15)" = "$expected" ] ||
+    { echo "indexed verification checksum mismatch" >&2; exit 1; }
+printf 'verified: %s\n' "$verified" "$verified_indexed" >&2
 printf '%s\n' "$header"
-for mode in categorical reference; do
+for mode in categorical indexed reference; do
     i=0
     while [ "$i" -lt "$repeats" ]; do
         row=$(/usr/bin/time -f '%e,%M' -o "$tmp/time" "$binary" "$mode" "$preset" "$epochs" "$seed")

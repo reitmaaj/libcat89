@@ -112,3 +112,22 @@ destination/location pairs initially, 128 during
 the partition, and 0 after reopening.
 The smoke target checks the semantic checksum as well as native/reference
 agreement, to catch accidental shared workload drift.
+
+## Indexed categorical mode
+
+The performance branch retains the original categorical fixed-point
+algorithm as "categorical" and adds "indexed". The latter solves the same
+typed relation closure using cat89_finset_reachability. It caches the
+immutable incidence index, reuses unchanged closure results, propagates
+distance decreases after edge additions, and recomputes after deletions
+or changed seeds. Both modes use the same local pullback, observations and
+commit resolver. There are no changes to workload seeds or checksums.
+
+    build/bench/transport verify-indexed small 12 7
+    build/bench/transport indexed stress 100 7
+
+The runner verifies both algorithms against BFS and measures all three.
+The fixedpoint_passes column is zero for indexed/reference because those
+solvers do not execute the synchronous equality-based iterator; it does
+not measure their graph traversal effort. The original implementation
+remains available at commit feba247 for pre-optimization comparison.
