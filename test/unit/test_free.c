@@ -2,6 +2,7 @@
 #include <cat89/free.h>
 #include <test.h>
 #include <cat89/finset.h>
+#include "fault_alloc.h"
 
 int cat89_test_failures = 0;
 
@@ -186,11 +187,61 @@ static void test_indexed(cat89_free_vertex_hash hash, int collisions)
     cat89_category_release(cat);
 }
 
+static void test_index_growth_failure(void)
+{
+    struct cat89_fault_alloc fault;
+    cat89_allocator allocator;
+    cat89_free_graph_ops ops;
+    cat89_category *cat = NULL;
+    const cat89_obj *objects[16];
+    const cat89_obj *out = NULL;
+    int labels[17];
+    size_t i;
+
+    cat89_fault_alloc_init(&fault);
+    cat89_fault_alloc_use(&fault, &allocator);
+    ops.vertex_same = g_vertex_same;
+    ops.edge_source = g_edge_source;
+    ops.edge_target = g_edge_target;
+    T_STATUS(cat89_free_category_new_indexed(&ops, counted_hash, NULL,
+                                             &allocator, &cat), CAT89_OK);
+    for (i = 0; i < 16; i = i + 1)
+    {
+        labels[i] = (int)i;
+        T_STATUS(cat89_free_obj(cat, &labels[i], &objects[i]), CAT89_OK);
+    }
+    labels[16] = 16;
+    cat89_fault_alloc_fail_at(&fault, 1);
+    out = objects[0];
+    T_STATUS(cat89_free_obj(cat, &labels[16], &out), CAT89_NOMEM);
+    T_ASSERT(out == NULL);
+    cat89_fault_alloc_disable(&fault);
+    for (i = 0; i < 16; i = i + 1)
+    {
+        T_STATUS(cat89_free_obj(cat, &labels[i], &out), CAT89_OK);
+        T_ASSERT(out == objects[i]);
+    }
+    /* Growth succeeds, but allocation of the new vertex fails. */
+    cat89_fault_alloc_fail_at(&fault, 2);
+    T_STATUS(cat89_free_obj(cat, &labels[16], &out), CAT89_NOMEM);
+    T_ASSERT(out == NULL);
+    cat89_fault_alloc_disable(&fault);
+    for (i = 0; i < 16; i = i + 1)
+    {
+        T_STATUS(cat89_free_obj(cat, &labels[i], &out), CAT89_OK);
+        T_ASSERT(out == objects[i]);
+    }
+    T_STATUS(cat89_free_obj(cat, &labels[16], &out), CAT89_OK);
+    T_ASSERT(out != NULL);
+    cat89_category_release(cat);
+}
+
 int main(void)
 {
     T_START();
     test_paths();
     test_indexed(counted_hash, 0);
     test_indexed(collision_hash, 1);
+    test_index_growth_failure();
     return T_END() ? 0 : 1;
 }
