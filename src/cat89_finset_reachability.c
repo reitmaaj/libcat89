@@ -79,6 +79,10 @@ static cat89_status arrays(cat89_finset_reachability *r)
     slots[10] = &r->added;
     for (i = 0; i < sizeof(slots) / sizeof(slots[0]); ++i)
     {
+        if (i == 10 && r->families <= 1)
+        {
+            continue;
+        }
         count = i < 5 || i == 10 ? r->m :
                 (i < 8 ? r->cells : r->n);
         if (i == 9)
@@ -306,7 +310,11 @@ static int edge_changes(cat89_finset_reachability *r)
         }
         if (!r->enabled[e] && r->next_enabled[e])
         {
-            r->added[r->additions++] = e;
+            if (r->added != NULL)
+            {
+                r->added[r->additions] = e;
+            }
+            ++r->additions;
         }
     }
     return 0;
@@ -336,11 +344,21 @@ static void solve_row(cat89_finset_reachability *r, size_t row, int reset)
             }
         }
     }
-    else
+    else if (r->added != NULL)
     {
         for (i = 0; i < r->additions; ++i)
         {
             relax(r, distance, r->added[i]);
+        }
+    }
+    else
+    {
+        for (i = 0; i < r->m; ++i)
+        {
+            if (!r->enabled[i] && r->next_enabled[i])
+            {
+                relax(r, distance, i);
+            }
         }
     }
     propagate(r, distance);
