@@ -94,3 +94,21 @@ machine and OS with results. Set LC_ALL=C when collecting CSV.
 To assess future optimizations, keep the workload, seeds, oracle and
 measurement protocol unchanged. Compare medians of the complete epoch
 phase, not individual library calls.
+
+## Deterministic acceptance vectors
+
+The following vectors were derived independently from the workload's
+fixed-width arithmetic, synchronous Boolean closure and reverse BFS.
+These are expected semantic results, not measured native timings.
+
+| Preset | Epochs | Seed | Completed | Closure passes | Checksum |
+| --- | ---: | ---: | ---: | ---: | --- |
+| small | 12 | 7 | 12 | 144 | `54b6a8aa` |
+| small | 100 | 7 | 18 | 1205 | `c609fcc9` |
+| medium | 12 | 7 | 16 | 300 | `88fe0845` |
+
+The 12-epoch small vector has 0 unreachable
+destination/location pairs initially, 128 during
+the partition, and 0 after reopening.
+The smoke target checks the semantic checksum as well as native/reference
+agreement, to catch accidental shared workload drift.

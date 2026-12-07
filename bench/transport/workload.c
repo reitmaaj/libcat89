@@ -30,6 +30,7 @@ void *transport_alloc(size_t count, size_t width)
 
 static unsigned long mix(unsigned long x)
 {
+    x &= 0xffffffffUL;
     x = ((x ^ (x >> 16)) * 0x7feb352dUL) & 0xffffffffUL;
     x = ((x ^ (x >> 15)) * 0x846ca68bUL) & 0xffffffffUL;
     return (x ^ (x >> 16)) & 0xffffffffUL;
