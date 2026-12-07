@@ -62,4 +62,10 @@ int cat89_priv_finset_is_category(const cat89_category *category);
 int cat89_priv_product_is_square(const cat89_category *product,
                                  const cat89_category *category);
 
+cat89_status cat89_priv_finset_top(cat89_category *c, const cat89_obj *a,
+                                   const cat89_obj *truth, cat89_mor **out);
+cat89_status cat89_priv_finset_boolean(cat89_category *c, cat89_mor *p,
+                                       cat89_mor *q, int op, cat89_mor **out);
+cat89_status cat89_priv_finset_exists(cat89_category *c, cat89_mor *f,
+                                      cat89_mor *p, cat89_mor **out);
 #endif

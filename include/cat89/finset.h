@@ -28,6 +28,11 @@ cat89_status cat89_finset_apply(const cat89_category *category,
                                const cat89_mor *mor, size_t index,
                                size_t *out_index);
 
+/* Copy a complete function into caller storage; no borrowed payload.
+ * Length must equal the domain cardinality. Empty functions accept NULL. */
+cat89_status cat89_finset_copy(const cat89_category *category,
+                               const cat89_mor *mor, size_t *out, size_t length);
+
 /* Direct finite-set pullbacks; no enumeration of the ambient category. */
 cat89_status cat89_finset_pullback_new(cat89_category *category,
                                       const cat89_allocator *allocator,
