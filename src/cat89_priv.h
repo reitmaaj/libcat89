@@ -68,4 +68,8 @@ cat89_status cat89_priv_finset_boolean(cat89_category *c, cat89_mor *p,
                                        cat89_mor *q, int op, cat89_mor **out);
 cat89_status cat89_priv_finset_exists(cat89_category *c, cat89_mor *f,
                                       cat89_mor *p, cat89_mor **out);
+struct cat89_predicate_doctrine;
+void cat89_priv_predicate_set_join(
+    struct cat89_predicate_doctrine *d,
+    cat89_status (*join)(void *, cat89_mor *, cat89_mor *, cat89_mor **));
 #endif

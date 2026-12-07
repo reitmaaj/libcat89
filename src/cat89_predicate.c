@@ -7,6 +7,7 @@ struct cat89_predicate_doctrine
     cat89_category *category;
     const cat89_obj *truth;
     cat89_predicate_ops ops;
+    cat89_status (*join)(void *, cat89_mor *, cat89_mor *, cat89_mor **);
     void *ctx;
     cat89_allocator allocator;
 };
@@ -50,10 +51,18 @@ cat89_status cat89_predicate_new(cat89_category *category,
     d->category = category;
     d->truth = truth;
     d->ops = *ops;
+    d->join = NULL;
     d->ctx = ctx;
     d->allocator = *allocator;
     *out = d;
     return CAT89_OK;
+}
+
+void cat89_priv_predicate_set_join(
+    cat89_predicate_doctrine *d,
+    cat89_status (*join)(void *, cat89_mor *, cat89_mor *, cat89_mor **))
+{
+    d->join = join;
 }
 
 cat89_status cat89_predicate_retain(cat89_predicate_doctrine *d)
@@ -189,8 +198,9 @@ cat89_status cat89_predicate_bottom(const cat89_predicate_doctrine *d,
     return st;
 }
 
-cat89_status cat89_predicate_meet(const cat89_predicate_doctrine *d,
-                                 cat89_mor *p, cat89_mor *q, cat89_mor **out)
+static cat89_status binary(const cat89_predicate_doctrine *d,
+                             cat89_mor *p, cat89_mor *q, cat89_mor **out,
+                             int joining)
 {
     const cat89_obj *a;
     const cat89_obj *b;
@@ -215,8 +225,15 @@ cat89_status cat89_predicate_meet(const cat89_predicate_doctrine *d,
     {
         return CAT89_DOMAIN;
     }
-    st = d->ops.meet(d->ctx, p, q, &r);
+    st = joining ? d->join(d->ctx, p, q, &r) :
+                   d->ops.meet(d->ctx, p, q, &r);
     return result(d, a, st, r, out);
+}
+
+cat89_status cat89_predicate_meet(const cat89_predicate_doctrine *d,
+                                 cat89_mor *p, cat89_mor *q, cat89_mor **out)
+{
+    return binary(d, p, q, out, 0);
 }
 
 cat89_status cat89_predicate_join(const cat89_predicate_doctrine *d,
@@ -235,6 +252,10 @@ cat89_status cat89_predicate_join(const cat89_predicate_doctrine *d,
     if (d == NULL)
     {
         return CAT89_INVALID;
+    }
+    if (d->join != NULL)
+    {
+        return binary(d, p, q, out, 1);
     }
     st = cat89_predicate_not(d, p, &np);
     if (st == CAT89_OK)

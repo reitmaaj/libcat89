@@ -682,6 +682,11 @@ cat89_status cat89_finset_copy(const cat89_category *c, const cat89_mor *mor,
     {
         return CAT89_DOMAIN;
     }
+    if (f->map != NULL)
+    {
+        memcpy(out, f->map, length * sizeof(size_t));
+        return CAT89_OK;
+    }
     for (i = 0; i < length; ++i)
     {
         out[i] = value_at(f, i);
