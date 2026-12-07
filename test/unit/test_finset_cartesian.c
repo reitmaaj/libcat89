@@ -40,6 +40,12 @@ int main(void)
     T_ASSERT(valid);
     T_STATUS(cat89_symmetric_check_involution(s, eq, a, b, &valid), CAT89_OK);
     T_ASSERT(valid);
+    T_STATUS(cat89_symmetric_check_naturality(s, eq, f, g, &valid),
+             CAT89_OK);
+    T_ASSERT(valid);
+    T_STATUS(cat89_symmetric_check_hexagon(s, eq, a, b, a, &valid),
+             CAT89_OK);
+    T_ASSERT(valid);
     cat89_mor_release(c, f);
     cat89_mor_release(c, g);
     cat89_mor_release(c, fg);

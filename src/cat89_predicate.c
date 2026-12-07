@@ -366,3 +366,66 @@ cat89_status cat89_predicate_forall(const cat89_predicate_doctrine *d,
     cat89_mor_release(d->category, r);
     return st;
 }
+
+static cat89_status check_pair(const cat89_predicate_doctrine *d,
+                                const cat89_eq *eq, cat89_mor *a,
+                                cat89_mor *b, cat89_mor *c, cat89_mor *e,
+                                int *out)
+{
+    int left;
+    int right;
+    cat89_status st;
+
+    st = cat89_predicate_leq(d, eq, a, b, &left);
+    if (st == CAT89_OK)
+    {
+        st = cat89_predicate_leq(d, eq, c, e, &right);
+    }
+    if (st == CAT89_OK)
+    {
+        *out = left == right;
+    }
+    return st;
+}
+
+cat89_status cat89_predicate_check_adjunctions(
+    const cat89_predicate_doctrine *d, const cat89_eq *eq,
+    cat89_mor *f, cat89_mor *p, cat89_mor *q, int *out)
+{
+    cat89_mor *image = NULL;
+    cat89_mor *preimage = NULL;
+    cat89_mor *all = NULL;
+    cat89_status st;
+
+    if (out == NULL)
+    {
+        return CAT89_INVALID;
+    }
+    *out = 0;
+    if (d == NULL || cat89_eq_category(eq) != d->category)
+    {
+        return CAT89_INVALID;
+    }
+    st = cat89_predicate_exists(d, f, p, &image);
+    if (st == CAT89_OK)
+    {
+        st = cat89_predicate_reindex(d, f, q, &preimage);
+    }
+    if (st == CAT89_OK)
+    {
+        st = check_pair(d, eq, image, q, p, preimage, out);
+    }
+    if (st == CAT89_OK && *out)
+    {
+        *out = 0;
+        st = cat89_predicate_forall(d, f, p, &all);
+        if (st == CAT89_OK)
+        {
+            st = check_pair(d, eq, preimage, p, q, all, out);
+        }
+    }
+    cat89_mor_release(d->category, image);
+    cat89_mor_release(d->category, preimage);
+    cat89_mor_release(d->category, all);
+    return st;
+}

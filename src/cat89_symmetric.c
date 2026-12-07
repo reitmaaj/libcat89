@@ -176,3 +176,156 @@ cat89_status cat89_symmetric_check_involution(
     cat89_mor_release(c, id);
     return st;
 }
+
+static void release_many(cat89_category *c, cat89_mor **arrows, size_t n)
+{
+    size_t i;
+
+    for (i = 0; i < n; ++i)
+    {
+        cat89_mor_release(c, arrows[i]);
+    }
+}
+
+static cat89_status compare_paths(cat89_category *c, const cat89_eq *eq,
+                                   cat89_mor *f, cat89_mor *g,
+                                   cat89_mor *h, cat89_mor *k, int *out)
+{
+    cat89_mor *left = NULL;
+    cat89_mor *right = NULL;
+    cat89_status st;
+
+    st = cat89_compose(c, g, f, &left);
+    if (st == CAT89_OK)
+    {
+        st = cat89_compose(c, k, h, &right);
+    }
+    if (st == CAT89_OK)
+    {
+        st = cat89_mor_equal(eq, left, right, out);
+    }
+    cat89_mor_release(c, left);
+    cat89_mor_release(c, right);
+    return st;
+}
+
+cat89_status cat89_symmetric_check_naturality(
+    const cat89_symmetric *s, const cat89_eq *eq, cat89_mor *f,
+    cat89_mor *g, int *out)
+{
+    cat89_monoidal *m = cat89_symmetric_monoidal(s);
+    cat89_category *c = cat89_monoidal_category(m);
+    const cat89_obj *a;
+    const cat89_obj *b;
+    const cat89_obj *x;
+    const cat89_obj *y;
+    cat89_mor *arrows[4] = {NULL, NULL, NULL, NULL};
+    cat89_status st;
+
+    if (out == NULL)
+    {
+        return CAT89_INVALID;
+    }
+    *out = 0;
+    if (c == NULL || cat89_eq_category(eq) != c)
+    {
+        return CAT89_INVALID;
+    }
+    st = cat89_dom(c, f, &a);
+    if (st == CAT89_OK)
+    {
+        st = cat89_dom(c, g, &b);
+    }
+    if (st == CAT89_OK)
+    {
+        st = cat89_cod(c, f, &x);
+    }
+    if (st == CAT89_OK)
+    {
+        st = cat89_cod(c, g, &y);
+    }
+    if (st == CAT89_OK)
+    {
+        st = cat89_symmetric_swap(s, a, b, &arrows[0]);
+    }
+    if (st == CAT89_OK)
+    {
+        st = cat89_monoidal_tensor_mor(m, g, f, &arrows[1]);
+    }
+    if (st == CAT89_OK)
+    {
+        st = cat89_monoidal_tensor_mor(m, f, g, &arrows[2]);
+    }
+    if (st == CAT89_OK)
+    {
+        st = cat89_symmetric_swap(s, x, y, &arrows[3]);
+    }
+    if (st == CAT89_OK)
+    {
+        st = compare_paths(c, eq, arrows[0], arrows[1], arrows[2],
+                           arrows[3], out);
+    }
+    release_many(c, arrows, 4);
+    return st;
+}
+
+cat89_status cat89_symmetric_check_hexagon(
+    const cat89_symmetric *s, const cat89_eq *eq, const cat89_obj *a,
+    const cat89_obj *b, const cat89_obj *c, int *out)
+{
+    cat89_monoidal *m = cat89_symmetric_monoidal(s);
+    cat89_category *category = cat89_monoidal_category(m);
+    const cat89_obj *bc;
+    cat89_mor *arrows[8] = {NULL, NULL, NULL, NULL,
+                           NULL, NULL, NULL, NULL};
+    cat89_status st;
+
+    if (out == NULL)
+    {
+        return CAT89_INVALID;
+    }
+    *out = 0;
+    if (category == NULL || cat89_eq_category(eq) != category)
+    {
+        return CAT89_INVALID;
+    }
+    st = cat89_monoidal_tensor_obj(m, b, c, &bc);
+    if (st == CAT89_OK)
+    {
+        st = cat89_symmetric_swap(s, a, bc, &arrows[0]);
+    }
+    if (st == CAT89_OK)
+    {
+        st = cat89_symmetric_swap(s, a, b, &arrows[1]);
+    }
+    if (st == CAT89_OK)
+    {
+        st = cat89_identity(category, c, &arrows[2]);
+    }
+    if (st == CAT89_OK)
+    {
+        st = cat89_monoidal_tensor_mor(m, arrows[1], arrows[2], &arrows[3]);
+    }
+    if (st == CAT89_OK)
+    {
+        st = cat89_identity(category, b, &arrows[4]);
+    }
+    if (st == CAT89_OK)
+    {
+        st = cat89_symmetric_swap(s, a, c, &arrows[5]);
+    }
+    if (st == CAT89_OK)
+    {
+        st = cat89_monoidal_tensor_mor(m, arrows[4], arrows[5], &arrows[6]);
+    }
+    if (st == CAT89_OK)
+    {
+        st = cat89_compose(category, arrows[6], arrows[3], &arrows[7]);
+    }
+    if (st == CAT89_OK)
+    {
+        st = cat89_mor_equal(eq, arrows[0], arrows[7], out);
+    }
+    release_many(category, arrows, 8);
+    return st;
+}

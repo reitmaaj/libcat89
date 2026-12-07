@@ -28,4 +28,14 @@ cat89_status cat89_symmetric_check_involution(
     const cat89_symmetric *symmetric, const cat89_eq *eq,
     const cat89_obj *a, const cat89_obj *b, int *out_valid);
 
+cat89_status cat89_symmetric_check_naturality(
+    const cat89_symmetric *symmetric, const cat89_eq *eq,
+    cat89_mor *f, cat89_mor *g, int *out_valid);
+
+/* Strict hexagon; the other follows with involution. */
+cat89_status cat89_symmetric_check_hexagon(
+    const cat89_symmetric *symmetric, const cat89_eq *eq,
+    const cat89_obj *a, const cat89_obj *b, const cat89_obj *c,
+    int *out_valid);
+
 #endif /* CAT89_SYMMETRIC_H */

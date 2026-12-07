@@ -71,3 +71,9 @@ All workstreams in scope are landed on `main`:
 Deferred to v2 (not in scope): adjunctions, monads, monoidal/enriched settings,
 profunctors/presheaves, Kan extensions, fibrations, higher categories, toposes,
 model categories, and proof terms.
+
+## V2 development
+
+The initial computational extensions are described in
+[0001-computational.md](0001-computational.md). The v1 completion statement
+above does not imply that these new extensions have passed any gates.

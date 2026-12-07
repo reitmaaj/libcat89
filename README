@@ -111,9 +111,26 @@ and the ABI/architecture audit. Deferred to v2: adjunctions, monads,
 monoidal/enriched settings, profunctors/presheaves, Kan extensions,
 fibrations, higher categories, toposes, and model categories.
 
-## V2 development
+## V2 development (unverified branch)
 
-`cat89/finset.h` adds finite ordinals and total functions, with extensional
-equality, immutable mappings and checked composition. This is a backend for
-the category of finite sets, not the existing finite composition-table
-backend. Global enumeration is intentionally absent.
+The computational extension adds no declarations to cat89.h. Named
+extensions implement:
+
+- finset.h: finite ordinals and total functions, extensional equality,
+  direct pullbacks, Cartesian tensor and characteristic predicates.
+- pullback.h: a constructive capability returning the existing limit
+  representation, including universal factorization.
+- monoidal.h / symmetric.h: strict tensor functors, symmetry and local
+  unit, associativity, involution, naturality and hexagon checks.
+- span.h: the explicit finite-span quotient, with sparse natural-number
+  multiplicities and checked arithmetic.
+- adjunction.h: unit/counit witnesses and local triangle checks.
+- predicate.h: representable Boolean doctrine; reindexing is composition,
+  with direct image and derived universal quantification.
+- fixpoint.h: bounded iteration in a fixed hom-set with explicit equality.
+- generator.h: optional lazy enumeration of designated outgoing arrows.
+
+See spec/0001-computational.md for the contracts and deliberate restrictions.
+Unit tests accompany the modules. The v2 branch must pass the existing
+build, unit, sanitizer, architecture and green gates before merging; no
+claim of passing those gates is made here.
