@@ -200,3 +200,7 @@ pullback remains available independently.
 General monoidal structures now accept associator and unitor isomorphism
 providers. Local triangle and pentagon checkers complement the strict laws.
 The existing symmetric wrapper still requires a strict monoidal structure.
+
+The presentation extension supplies immutable typed graphs with parallel
+path equations, a category of path representatives, and bounded congruence
+search distinguishing proved equality, proved distinctness and unknown.
