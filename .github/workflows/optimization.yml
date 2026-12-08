@@ -18,6 +18,7 @@ jobs:
         env:
           CC: ${{ matrix.cc }}
           SANITIZE: ${{ matrix.cc == 'clang' && '1' || '0' }}
+          BENCH_REWRITE: ${{ matrix.cc == 'gcc' && '1' || '0' }}
   highs:
     runs-on: ubuntu-latest
     steps:

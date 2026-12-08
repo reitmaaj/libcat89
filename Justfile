@@ -288,3 +288,8 @@ test-highs:
 	./build/selected/test_opt_properties
 	{{CC}} {{STRICT}} -DCAT89_TEST_HIGHS -Iinclude -Itest -o build/selected/test_lexopt test/unit/test_lexopt.c build/selected/libcat89.a {{HIGHS_LIBS}}
 	./build/selected/test_lexopt
+
+# Comparative correctness/performance benchmark; no HiGHS required.
+bench-rewrite-conflicts: build
+	{{CC}} {{STRICT}} -Iinclude bench/rewrite_opt/benchmark.c build/libcat89.a -o build/bench-rewrite-conflicts
+	./build/bench-rewrite-conflicts

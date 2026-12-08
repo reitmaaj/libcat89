@@ -142,3 +142,9 @@ partial/unknown results do not publish a purported complete lexicographic
 solution. Nonzero relative MIP gaps and quadratic models are rejected.
 This is numerical scalarization, not Pareto sorting or a preference
 strategy. Those remain outside the optimization solver layer.
+
+The admission microbenchmark (just bench-rewrite-conflicts or
+BENCH_REWRITE=1 sh scripts/verify-extension.sh) compares indexed and
+pairwise oracles on sparse synthetic matches, checking conflict count
+and checksum before reporting CPU time. It does not measure solver
+or rewrite application time.

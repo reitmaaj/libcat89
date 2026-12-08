@@ -106,4 +106,9 @@ if [ "${WITH_HIGHS:-0}" = 1 ]; then
     link -DCAT89_TEST_HIGHS -Iinclude -Itest test/unit/test_lexopt.c "$dir/libcat89.a" ${HIGHS_LIBS:--lhighs} -o "$dir/test_lexopt"
     "$dir/test_lexopt"
 fi
+if [ "${BENCH_REWRITE:-0}" = 1 ]; then
+    dir="$out/standard"
+    link -Iinclude bench/rewrite_opt/benchmark.c "$dir/libcat89.a" -o "$dir/bench_rewrite_conflicts"
+    "$dir/bench_rewrite_conflicts"
+fi
 printf 'Extension verification completed: compiler=%s standard=%s\n' "$cc" "$std"
