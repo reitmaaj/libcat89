@@ -4,6 +4,7 @@
 
 function fail(message) {
     print "extension manifest: " message > "/dev/stderr"
+    failed = 1
     exit 1
 }
 
@@ -49,7 +50,8 @@ BEGIN {
 }
 
 END {
-    # Errors during input also trigger END; the exit status stays nonzero.
+    if (failed)
+        exit 1
     for (i = 1; i <= count; ++i)
         visit(order[i])
     for (name in state)

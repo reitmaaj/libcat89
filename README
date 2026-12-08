@@ -217,3 +217,12 @@ composition, converse and the support of a span (forgetting multiplicity).
 
 The fincospan extension implements finite cospans modulo apex isomorphism.
 Unlike corelations, it preserves isolated apex elements through composition.
+
+Self-contained compiler-only verification (no just or sibling green needed):
+
+    sh scripts/verify-extension.sh
+    CC=clang sh scripts/verify-extension.sh
+    WITH_Z3=1 sh scripts/verify-extension.sh
+    SANITIZE=1 sh scripts/verify-extension.sh
+
+The full project green, formatting and ABI gates remain separate requirements.

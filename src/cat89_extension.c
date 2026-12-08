@@ -14,7 +14,10 @@ void *cat89_extension_realloc(const cat89_allocator *allocator, void *ptr,
 
 void cat89_extension_free(const cat89_allocator *allocator, void *ptr)
 {
-    cat89_priv_free(allocator, ptr);
+    if (ptr != NULL)
+    {
+        cat89_priv_free(allocator, ptr);
+    }
 }
 
 cat89_status cat89_extension_ref_inc(unsigned long *refs)

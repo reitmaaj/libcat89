@@ -1,0 +1,85 @@
+#!/bin/sh -eu
+# Self-contained verification of the extension branch using a C toolchain.
+# CC=clang CSTD=c23 sh scripts/verify-extension.sh
+# WITH_Z3=1 SANITIZE=1 sh scripts/verify-extension.sh
+cd "$(dirname "$0")/.."
+cc=${CC:-cc}
+ar=${AR:-ar}
+std=${CSTD:-c89}
+flags="-std=$std -pedantic-errors -Wall -Wextra -Werror -Wconversion -Wsign-conversion -Wstrict-prototypes -Wmissing-prototypes -Wold-style-definition -Wundef -Wshadow -Wformat=2 -Wno-long-long"
+case "${SANITIZE:-0}" in
+    0) ;;
+    1) flags="$flags -fsanitize=address,undefined -fno-omit-frame-pointer -g"
+       ASAN_OPTIONS=${ASAN_OPTIONS:-detect_leaks=1}
+       export ASAN_OPTIONS ;;
+    *) exit 2 ;;
+esac
+out="build/verify"
+mkdir -p "$out"
+# Deliberate shell word splitting permits additive compiler flags.
+compile() {
+    # shellcheck disable=SC2086
+    "$cc" $flags ${CFLAGS:-} "$@"
+}
+link() {
+    # shellcheck disable=SC2086
+    "$cc" $flags ${CFLAGS:-} "$@" ${LDFLAGS:-}
+}
+build() {
+    profile=$1
+    shift
+    dir="$out/$profile"
+    mkdir -p "$dir"
+    rm -f "$dir"/*.o "$dir/libcat89.a"
+    sources=$(sh scripts/source-files "$profile" "$@")
+    for f in $sources; do
+        name=$(basename "$f" .c)
+        case "$f" in
+            extensions/solver_z3/*) extra=${Z3_CFLAGS:-} ;;
+            *) extra="" ;;
+        esac
+        # shellcheck disable=SC2086
+        case "$profile" in standard|selected) hooks=-DCAT89_TESTING ;; *) hooks="" ;; esac
+        # shellcheck disable=SC2086
+        compile $extra $hooks -Iinclude -Isrc -c "$f" -o "$dir/$name.o"
+    done
+    "$ar" rcs "$dir/libcat89.a" "$dir"/*.o
+}
+sh scripts/test-extension-layout.sh
+# Compile and link each source object, including unreferenced ones, to
+# detect forbidden unresolved dependencies in the smaller profiles.
+for profile in core foundation; do
+    build "$profile"
+    dir="$out/$profile"
+    link -Iinclude -Itest test/unit/test_extension.c "$dir"/*.o -o "$dir/test_extension"
+    "$dir/test_extension"
+done
+build standard
+dir="$out/standard"
+for h in include/cat89.h include/cat89/*.h; do
+    compile -Iinclude -x c -include "$h" -c /dev/null -o /dev/null
+done
+mkdir -p "$dir/fixtures"
+rm -f "$dir"/fixtures/*.o "$dir/fixtures.a"
+for f in test/fixtures/*.c; do
+    name=$(basename "$f" .c)
+    compile -Wno-unused-function -Iinclude -Isrc -Itest/fixtures -c "$f" -o "$dir/fixtures/$name.o"
+done
+"$ar" rcs "$dir/fixtures.a" "$dir"/fixtures/*.o
+for f in test/smoke.c test/unit/test_*.c; do
+    name=$(basename "$f" .c)
+    printf 'VERIFY %s\n' "$name"
+    link -Wno-unused-function -Iinclude -Isrc -Itest -Itest/unit -Itest/fixtures "$f" "$dir/fixtures.a" "$dir/libcat89.a" -o "$dir/$name"
+    "$dir/$name"
+done
+if [ "${WITH_Z3:-0}" = 1 ]; then
+    build selected finset_query acset_query solver_native solver_z3
+    dir="$out/selected"
+    for name in constraint finset_query acset; do
+        printf 'VERIFY Z3 %s\n' "$name"
+        # shellcheck disable=SC2086
+        link -DCAT89_TEST_Z3 -Iinclude -Itest "test/unit/test_$name.c" "$dir/libcat89.a" ${Z3_LIBS:--lz3} -o "$dir/test_$name"
+        "$dir/test_$name"
+    done
+fi
+printf 'Extension verification completed: compiler=%s standard=%s\n' "$cc" "$std"
