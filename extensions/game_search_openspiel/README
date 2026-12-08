@@ -1,0 +1,10 @@
+Optional OpenSpiel C++20 adapter, pinned reference revision
+4956843d7375e29a4c986425c66f897d7ac15340.
+Uses immutable successor states; clones share state ownership. No global
+registration or error-handler changes. OpenSpiel's own fatal errors may
+terminate the process; inputs are checked but this is not process isolation.
+Alpha-beta and MCTS; no chance, simultaneous or imperfect information in V1.
+MCTS uses uniform priors and a 64 MiB soft tree-memory target. No hard time,
+memory or node budget; only depth or simulations respectively.
+Configure OPENSPIEL_CXXFLAGS and OPENSPIEL_LIBS for your local installation.
+Run just test-openspiel. No automatic dependency downloads.

@@ -31,3 +31,8 @@ rewrite_opt         standard    rewriting optimization
 lexopt              standard    optimization
 finset_transition   standard    finset
 finset_expr         standard
+
+game                standard
+game_search         standard    game
+game_search_native  standard    game_search
+game_search_openspiel optional   game_search
