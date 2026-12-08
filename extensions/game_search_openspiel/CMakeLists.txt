@@ -29,7 +29,7 @@ target_include_directories(cat89_game_openspiel SYSTEM PRIVATE
     "${OPENSPIEL_SOURCE}"
     "${OPENSPIEL_SOURCE}/open_spiel/abseil-cpp"
     "${OPENSPIEL_SOURCE}/open_spiel/json/include")
-target_link_libraries(cat89_game_openspiel PUBLIC cat89_game
+target_link_libraries(cat89_game_openspiel PUBLIC cat89_game PRIVATE
     open_spiel::algorithms::minimax open_spiel::algorithms::mcts)
 add_executable(cat89_test_game "${CAT89_ROOT}/test/unit/test_game.c")
 set_target_properties(cat89_test_game PROPERTIES C_STANDARD 90 C_STANDARD_REQUIRED ON C_EXTENSIONS OFF)
