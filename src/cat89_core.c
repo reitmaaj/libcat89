@@ -1,14 +1,16 @@
-/* cat89_core.c - the minimal category kernel. */
+/* cat89_core.c - the minimal category core. */
 
 #include "cat89_priv.h"
 #include "cat89_test.h"
 #include <cat89.h>
+#include <cat89/extension.h>
 
 struct cat89_category
 {
     unsigned long refs;
     cat89_category_ops ops;
     void *ctx;
+    const void *extension_token;
     cat89_allocator allocator;
 };
 
@@ -64,6 +66,7 @@ static void category_init(cat89_category *category,
     category->refs = 1;
     category->ops = *ops;
     category->ctx = ctx;
+    category->extension_token = NULL;
     category->allocator = *allocator;
 }
 
@@ -106,6 +109,49 @@ cat89_status cat89_category_new(const cat89_category_ops *ops, void *ctx,
 
     category_init(category, ops, ctx, actual);
     *out_category = category;
+    return CAT89_OK;
+}
+
+cat89_status cat89_extension_category_new(
+    const cat89_category_ops *ops, void *ctx, const void *token,
+    const cat89_allocator *allocator, cat89_category **out)
+{
+    cat89_status st;
+
+    if (out == NULL)
+    {
+        return CAT89_INVALID;
+    }
+    *out = NULL;
+    if (token == NULL)
+    {
+        return CAT89_INVALID;
+    }
+    st = cat89_category_new(ops, ctx, allocator, out);
+    if (st == CAT89_OK)
+    {
+        (*out)->extension_token = token;
+    }
+    return st;
+}
+
+cat89_status cat89_extension_category_context(
+    const cat89_category *category, const void *token, void **out)
+{
+    if (out == NULL)
+    {
+        return CAT89_INVALID;
+    }
+    *out = NULL;
+    if (category == NULL || token == NULL)
+    {
+        return CAT89_INVALID;
+    }
+    if (category->extension_token != token)
+    {
+        return CAT89_DOMAIN;
+    }
+    *out = category->ctx;
     return CAT89_OK;
 }
 

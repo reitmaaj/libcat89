@@ -1,4 +1,4 @@
-#include "cat89_priv.h"
+#include <cat89.h>
 #include <cat89/fixpoint.h>
 
 static cat89_status parallel(cat89_category *c, cat89_mor *a, cat89_mor *b)

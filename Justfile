@@ -8,12 +8,12 @@ STRICT := "-std=c89 -pedantic-errors -Wall -Wextra -Werror -Wconversion -Wsign-c
 # Compile every library translation unit and archive build/libcat89.a.
 build:
 	mkdir -p build
-	@for f in src/*.c; do \
+	@for f in $(sh scripts/source-files standard); do \
 	    name=$(basename "$f" .c); \
 	    {{CC}} {{STRICT}} -Iinclude -Isrc -c "$f" -o "build/$name.o" || exit 1; \
 	done
 	rm -f build/libcat89.a
-	@objs=""; for f in src/*.c; do \
+	@objs=""; for f in $(sh scripts/source-files standard); do \
 	    name=$(basename "$f" .c); \
 	    objs="$objs build/$name.o"; \
 	done; \
@@ -24,7 +24,8 @@ build:
 # archive never carries test hooks.
 build-test: build
 	mkdir -p build/test
-	@for f in src/*.c; do \
+	rm -f build/test/*.o
+	@for f in $(sh scripts/source-files standard); do \
 	    name=$(basename "$f" .c); \
 	    {{CC}} {{STRICT}} -DCAT89_TESTING -Iinclude -Isrc -c "$f" -o "build/test/$name.o" || exit 1; \
 	done
@@ -88,7 +89,7 @@ lint:
 	    shellcheck -s sh "$f" || exit 1; \
 	    shellcheck -s bash "$f" || exit 1; \
 	done
-	@for f in src/*.c src/*.h include/cat89.h include/cat89/*.h test/*.c test/unit/*.c test/fixtures/*.c test/*.h; do \
+	@for f in $(sh scripts/source-files standard) src/*.h include/cat89.h include/cat89/*.h test/*.c test/unit/*.c test/fixtures/*.c test/*.h; do \
 	    [ -e "$f" ] || continue; \
 	    clang-format --dry-run --Werror "$f" || { echo "needs formatting: $f"; exit 1; }; \
 	done
@@ -100,7 +101,7 @@ arch: build
 
 # Rewrite sources to canonical formatting.
 format:
-	@for f in src/*.c src/*.h include/cat89.h include/cat89/*.h test/*.c test/unit/*.c test/fixtures/*.c test/*.h; do \
+	@for f in $(sh scripts/source-files standard) src/*.h include/cat89.h include/cat89/*.h test/*.c test/unit/*.c test/fixtures/*.c test/*.h; do \
 	    [ -e "$f" ] || continue; \
 	    clang-format -i "$f"; \
 	done
@@ -117,12 +118,12 @@ doctor:
 # Build and run the whole suite under ASan + UBSan + LSan (fail on any issue).
 sanitize:
 	mkdir -p build-san
-	@for f in src/*.c; do \
+	@for f in $(sh scripts/source-files standard); do \
 	    name=$(basename "$f" .c); \
 	    {{CC}} {{STRICT}} -DCAT89_TESTING -fsanitize=address,undefined -fno-omit-frame-pointer -g -Iinclude -Isrc -c "$f" -o "build-san/$name.o" || exit 1; \
 	done
 	rm -f build-san/libcat89.a
-	@objs=""; for f in src/*.c; do \
+	@objs=""; for f in $(sh scripts/source-files standard); do \
 	    name=$(basename "$f" .c); \
 	    objs="$objs build-san/$name.o"; \
 	done; \
@@ -161,12 +162,12 @@ error-convention:
 # End-to-end transport inference benchmark, separate optimized archive.
 bench-build:
 	mkdir -p build/bench
-	@for f in src/*.c; do \
+	@for f in $(sh scripts/source-files standard); do \
 	    name=$(basename "$f" .c); \
 	    {{CC}} {{STRICT}} -O2 -Iinclude -Isrc -c "$f" -o "build/bench/$name.o" || exit 1; \
 	done
 	rm -f build/bench/libcat89.a
-	@objs=""; for f in src/*.c; do \
+	@objs=""; for f in $(sh scripts/source-files standard); do \
 	    name=$(basename "$f" .c); \
 	    objs="$objs build/bench/$name.o"; \
 	done; ar rcs build/bench/libcat89.a $objs
@@ -189,3 +190,17 @@ bench size="small" repeats="5" epochs="100" seed="7": bench-build
 # Compare indexed implementations without the slow synchronous solver.
 bench-family size="small" repeats="5" epochs="100" seed="7": bench-build
 	LC_ALL=C sh bench/transport/run.sh ./build/bench/transport "{{size}}" "{{repeats}}" "{{epochs}}" "{{seed}}" fast
+
+# Independent category core; does not compile any derived structure/backend.
+build-core:
+	mkdir -p build/core
+	rm -f build/core/*.o build/core/libcat89.a
+	@for f in $(sh scripts/source-files core); do \
+	    name=$(basename "$f" .c); \
+	    {{CC}} {{STRICT}} -Iinclude -Isrc -c "$f" -o "build/core/$name.o" || exit 1; \
+	done
+	ar rcs build/core/libcat89.a build/core/*.o
+
+test-core: build-core
+	{{CC}} {{STRICT}} -Iinclude -Itest -o build/core/test_extension test/unit/test_extension.c build/core/libcat89.a
+	./build/core/test_extension

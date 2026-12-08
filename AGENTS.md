@@ -29,7 +29,7 @@ sibling git repository (no external dependency).
 - **One ownership convention**: `cat89_mor **out` returns one owned reference;
   `const cat89_mor *` / `const cat89_obj *` return borrowed references.
 - Four-space indentation; functional style; most functions short (2-7 lines).
-- The public layout is `include/cat89.h` (essential kernel, status,
+- The public layout is `include/cat89.h` (essential core, status,
   allocator, capabilities) plus the named extensions under `include/cat89/`
   (extended categorical constructions, backends, checkers).
 
@@ -57,3 +57,11 @@ Use `just` for all actions: `just build`, `just headers`, `just smoke`,
 
 Keep `main` green. Use short-lived working branches. Do not push without
 permission.
+
+## Extension boundary
+
+Use core for the minimal category layer; reserve kernel for mathematical
+usage. New independent extensions live under extensions/<name>/src and
+use public typed interfaces. They must not include private core headers.
+Do not add an extension dependency to the core. Existing public include
+paths remain stable during migration. See spec/0002-extensibility.md.

@@ -150,3 +150,19 @@ vertex hash consistent with the provider's vertex_same equivalence. The
 legacy constructor remains available for graphs without a hash. Indexed
 interning uses checked growing buckets and retains canonical object handles;
 collisions still use provider equality. Path semantics are unchanged.
+
+## Extensibility (development branch)
+
+The minimal category core remains independent of concrete backends.
+`cat89/extension.h` provides checked backend-token context access for
+independently implemented backends. Fixed-point iteration now lives in
+`extensions/fixpoint/`; existing public headers and normal build commands
+remain unchanged.
+
+    just build-core
+    just test-core
+    make PROFILE=core test
+
+See spec/0002-extensibility.md for the staged migration. The standard
+build still includes legacy concrete implementations in src/ until they
+are migrated. No solver dependency has been introduced.
