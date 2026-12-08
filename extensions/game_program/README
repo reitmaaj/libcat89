@@ -1,0 +1,8 @@
+Native grounded finite-function games, using finset_expr for all guards,
+effects, postconditions, terminal predicates and weighted evaluations.
+No game-specific code, callbacks into the host, or enumeration of reachable
+states. Immutable snapshots currently copy the flattened tables; this
+reference implementation is not yet a performance-optimized interpreter.
+Only fixed grounded write targets, deterministic two-player zero-sum games
+and explicitly specified terminal predicates are supported. Expressions
+and model descriptors are borrowed and validated at construction.
