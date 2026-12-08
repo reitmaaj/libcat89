@@ -1,6 +1,7 @@
 #include <cat89/rewriting.h>
 #include <cat89/acset.h>
 #include <cat89/extension.h>
+#include <stdlib.h>
 
 #define ABSENT ((size_t)-1)
 
@@ -669,5 +670,231 @@ cat89_status cat89_rewriting_parallel_independent(cat89_category *c,
     }
     free_sorts(&x);
     free_sorts(&y);
+    return s;
+}
+
+/* An inverted index of match uses, sorted by (sort, element) and with
+ * deletions first. A per-candidate adjacency chain permits scanning only
+ * intersecting footprints. Each pair is emitted once using a stamp array. */
+struct footprint
+{
+    size_t sort;
+    size_t element;
+    size_t candidate;
+    int deletes;
+    size_t first;
+    size_t limit;
+    size_t next;
+};
+
+static cat89_status footprint_add(const struct rewrite *w, size_t candidate,
+    cat89_extension_vec *uses)
+{
+    size_t i;
+    size_t j;
+    size_t element;
+    struct footprint u = {0};
+    cat89_status s;
+    u.candidate = candidate;
+    for (i = 0; i < w->count; ++i)
+    {
+        u.sort = i;
+        for (j = 0; j < w->sorts[i].l; ++j)
+        {
+            s = cat89_acset_component(w->category, w->match, i, j, &element);
+            if (s != CAT89_OK)
+            {
+                return s;
+            }
+            u.element = element;
+            u.deletes = w->sorts[i].left_inverse[j] == ABSENT;
+            s = cat89_extension_vec_push(uses, w->allocator, &u);
+            if (s != CAT89_OK)
+            {
+                return s;
+            }
+        }
+    }
+    return CAT89_OK;
+}
+
+static cat89_status collect_footprints(cat89_category *c,
+    const cat89_obj *host, size_t n, const cat89_rewriting_candidate *cand,
+    const cat89_allocator *a, cat89_extension_vec *uses)
+{
+    size_t i;
+    cat89_status s;
+    for (i = 0; i < n; ++i)
+    {
+        struct rewrite w = {0};
+        s = candidate_prepare(&w, c, &cand[i], a);
+        if (s == CAT89_OK && host && !cat89_obj_same(c, host, w.g))
+        {
+            s = CAT89_DOMAIN;
+        }
+        if (s == CAT89_OK)
+        {
+            host = w.g;
+            s = footprint_add(&w, i, uses);
+        }
+        free_sorts(&w);
+        if (s != CAT89_OK)
+        {
+            return s;
+        }
+    }
+    return CAT89_OK;
+}
+
+static int footprint_compare(const void *va, const void *vb)
+{
+    const struct footprint *a = va;
+    const struct footprint *b = vb;
+    if (a->sort != b->sort)
+    {
+        return a->sort < b->sort ? -1 : 1;
+    }
+    if (a->element != b->element)
+    {
+        return a->element < b->element ? -1 : 1;
+    }
+    if (a->deletes != b->deletes)
+    {
+        return a->deletes ? -1 : 1;
+    }
+    if (a->candidate != b->candidate)
+    {
+        return a->candidate < b->candidate ? -1 : 1;
+    }
+    return 0;
+}
+
+static void index_footprints(struct footprint *u, size_t n, size_t *head)
+{
+    size_t first = 0;
+    size_t end;
+    size_t deleted;
+    size_t i;
+    while (first < n)
+    {
+        end = first + 1;
+        while (end < n && u[end].sort == u[first].sort &&
+            u[end].element == u[first].element)
+        {
+            ++end;
+        }
+        deleted = first;
+        while (deleted < end && u[deleted].deletes)
+        {
+            ++deleted;
+        }
+        /* Pure read groups never produce conflicts. */
+        if (deleted != first)
+        {
+            for (i = first; i < end; ++i)
+            {
+                u[i].first = first;
+                u[i].limit = u[i].deletes ? end : deleted;
+                u[i].next = head[u[i].candidate];
+                head[u[i].candidate] = i;
+            }
+        }
+        first = end;
+    }
+}
+
+static cat89_status emit_conflicts(const struct footprint *u, size_t n,
+    const size_t *head, size_t *seen, cat89_rewriting_conflict_visit visit,
+    void *ctx)
+{
+    size_t i;
+    size_t k;
+    size_t p;
+    size_t j;
+    cat89_status s;
+    for (i = 0; i < n; ++i)
+    {
+        for (k = head[i]; k != ABSENT; k = u[k].next)
+        {
+            for (p = u[k].first; p < u[k].limit; ++p)
+            {
+                j = u[p].candidate;
+                if (j > i && seen[j] != i)
+                {
+                    seen[j] = i;
+                    s = visit(ctx, i, j);
+                    if (s != CAT89_OK)
+                    {
+                        return s;
+                    }
+                }
+            }
+        }
+    }
+    return CAT89_OK;
+}
+
+static cat89_status visit_index(cat89_extension_vec *uses, size_t n,
+    cat89_rewriting_conflict_visit visit, void *ctx,
+    const cat89_allocator *a)
+{
+    struct footprint *u = uses->data;
+    size_t *head = NULL;
+    size_t *seen = NULL;
+    size_t i;
+    size_t bytes;
+    cat89_status s;
+    if (uses->len < 2)
+    {
+        return CAT89_OK;
+    }
+    s = cat89_extension_size_mul(n, sizeof(size_t), &bytes);
+    if (s != CAT89_OK)
+    {
+        return s;
+    }
+    head = cat89_extension_alloc(a, bytes);
+    seen = cat89_extension_alloc(a, bytes);
+    if (!head || !seen)
+    {
+        s = CAT89_NOMEM;
+    }
+    else
+    {
+        for (i = 0; i < n; ++i)
+        {
+            head[i] = ABSENT;
+            seen[i] = ABSENT;
+        }
+        qsort(u, uses->len, sizeof(*u), footprint_compare);
+        index_footprints(u, uses->len, head);
+        s = emit_conflicts(u, n, head, seen, visit, ctx);
+    }
+    cat89_extension_free(a, head);
+    cat89_extension_free(a, seen);
+    return s;
+}
+
+cat89_status cat89_rewriting_conflicts(cat89_category *c,
+    const cat89_obj *host, size_t count,
+    const cat89_rewriting_candidate *candidates,
+    cat89_rewriting_conflict_visit visit, void *ctx,
+    const cat89_allocator *allocator)
+{
+    cat89_extension_vec uses;
+    cat89_status s;
+    if (!cat89_acset_schema(c) || (host && !cat89_owns_obj(c, host)) ||
+        (count && !candidates) || !visit ||
+        (allocator && (!allocator->alloc || !allocator->realloc || !allocator->free)))
+    {
+        return CAT89_INVALID;
+    }
+    cat89_extension_vec_init(&uses, sizeof(struct footprint));
+    s = collect_footprints(c, host, count, candidates, allocator, &uses);
+    if (s == CAT89_OK)
+    {
+        s = visit_index(&uses, count, visit, ctx, allocator);
+    }
+    cat89_extension_vec_free(&uses, allocator);
     return s;
 }

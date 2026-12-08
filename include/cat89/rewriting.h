@@ -67,4 +67,18 @@ cat89_status cat89_rewriting_batch(cat89_category *category,
     const cat89_rewriting_candidate *candidates,
     const cat89_allocator *allocator, const cat89_obj **out);
 
+/* Enumerate unique unordered delete-use conflicts (i < j) among
+ * individually admissible candidates. NULL host infers the common host
+ * from the first candidate; non-NULL host must belong to category.
+ * All candidates are checked before any visitor call. Visitor order is
+ * deterministic but not a public sorting contract. A non-OK visitor
+ * status stops traversal and is propagated. No host objects constructed. */
+typedef cat89_status (*cat89_rewriting_conflict_visit)(void *ctx,
+    size_t i, size_t j);
+cat89_status cat89_rewriting_conflicts(cat89_category *category,
+    const cat89_obj *host, size_t count,
+    const cat89_rewriting_candidate *candidates,
+    cat89_rewriting_conflict_visit visit, void *ctx,
+    const cat89_allocator *allocator);
+
 #endif

@@ -107,3 +107,17 @@ HiGHS to reuse its basis. Matrix, integrality, Hessian, and objective sense
 changes require explicit reset. Provider errors discard the context;
 structural mismatch does not publish an invalid result. Primal validation
 remains independent. No session is shared implicitly between threads.
+
+## Indexed conflict enumeration
+
+Admissibility is established once per candidate per enumeration. Sparse
+match-use footprints are sorted by (sort, host element), with deletions
+first. An inverted index visits only groups containing a deletion; a
+per-candidate stamp deduplicates conflicts across shared elements.
+Auxiliary index storage is O(F + N), for F matched elements and N
+candidates; sorting costs O(F log F), and scanning costs O(F + sum D_e U_e)
+where D_e counts deletions and U_e counts uses of element e. The existing
+DPO admissibility checker still scans the host per candidate; its cost
+is not included in the index bound. No dense N-by-N conflict matrix.
+The optimization builder and batch admission use the same enumeration;
+the original pair checker remains an independent regression oracle.
