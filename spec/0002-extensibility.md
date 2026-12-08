@@ -66,3 +66,13 @@ chain is findlim -> shape -> finite, with findlim also using the generic
 foundation's limit and colimit witness constructors. Generic terminal
 and initial object search remains in the foundation. The finite backend
 retains its test-only malformed-table hooks in an extension-local header.
+
+## FinSet and computational backends
+
+FinSet, its predicate/pullback/tensor providers, finite spans, and indexed
+reachability now use public extension support. FinSet and spans have private
+backend tokens. Packed predicate helpers remain local to the FinSet extension.
+The generic predicate doctrine accepts an optional optimized join at
+construction, avoiding the previous private mutation hook. All concrete
+backends from the v2 base now reside in extensions; generic witness and
+structure implementations remain in src.

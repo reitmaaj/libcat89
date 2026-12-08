@@ -1,4 +1,6 @@
-#include "cat89_priv.h"
+#include <cat89/extension.h>
+#include <limits.h>
+#include <string.h>
 #include <cat89/finset.h>
 #include <cat89/product.h>
 
@@ -24,7 +26,7 @@ static cat89_status tensor_obj(struct tensor_ctx *t, const cat89_obj *a,
     }
     if (st == CAT89_OK)
     {
-        st = cat89_priv_size_mul(n, m, &product);
+        st = cat89_extension_size_mul(n, m, &product);
     }
     if (st == CAT89_OK)
     {
@@ -67,12 +69,12 @@ static cat89_status map_alloc(const cat89_allocator *a, size_t n,
     {
         return CAT89_OK;
     }
-    st = cat89_priv_size_mul(n, sizeof(size_t), &bytes);
+    st = cat89_extension_size_mul(n, sizeof(size_t), &bytes);
     if (st != CAT89_OK)
     {
         return st;
     }
-    *out = cat89_priv_alloc(a, bytes);
+    *out = cat89_extension_alloc(a, bytes);
     return *out == NULL ? CAT89_NOMEM : CAT89_OK;
 }
 
@@ -154,7 +156,7 @@ static cat89_status map_mor(void *ctx, cat89_mor *mor, cat89_mor **out)
     }
     if (map != NULL)
     {
-        cat89_priv_free(&t->allocator, map);
+        cat89_extension_free(&t->allocator, map);
     }
     return st;
 }
@@ -163,7 +165,7 @@ static void tensor_destroy(void *ctx)
 {
     struct tensor_ctx *t = ctx;
 
-    cat89_priv_free(&t->allocator, t);
+    cat89_extension_free(&t->allocator, t);
 }
 
 static const cat89_functor_ops tensor_ops = {map_obj, map_mor, tensor_destroy};
@@ -212,7 +214,7 @@ static cat89_status swap(void *ctx, const cat89_obj *a, const cat89_obj *b,
     }
     if (map != NULL)
     {
-        cat89_priv_free(&t->allocator, map);
+        cat89_extension_free(&t->allocator, map);
     }
     return st;
 }
@@ -235,7 +237,7 @@ cat89_status cat89_finset_cartesian_new(cat89_category *category,
         return CAT89_INVALID;
     }
     *out = NULL;
-    if (!cat89_priv_finset_is_category(category))
+    if (!cat89_finset_is_category(category))
     {
         return CAT89_INVALID;
     }
@@ -248,7 +250,7 @@ cat89_status cat89_finset_cartesian_new(cat89_category *category,
     {
         return st;
     }
-    t = cat89_priv_alloc(allocator, sizeof(*t));
+    t = cat89_extension_alloc(allocator, sizeof(*t));
     if (t == NULL)
     {
         cat89_category_release(product);

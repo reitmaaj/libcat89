@@ -1,4 +1,6 @@
-#include "cat89_priv.h"
+#include <cat89/extension.h>
+#include <limits.h>
+#include <string.h>
 #include <cat89/finset.h>
 #include <cat89/shape.h>
 #include <stdlib.h>
@@ -20,7 +22,7 @@ struct pb
     const cat89_obj *apex;
     cat89_mor *arrow[2];
     cat89_mor *leg[3];
-    cat89_priv_vec pairs;
+    cat89_extension_vec pairs;
 };
 
 struct provider
@@ -37,7 +39,7 @@ static void pb_release(void *ctx)
     struct pb *p = ctx;
     size_t i;
 
-    if (!cat89_priv_ref_dec(&p->refs))
+    if (!cat89_extension_ref_dec(&p->refs))
     {
         return;
     }
@@ -49,15 +51,15 @@ static void pb_release(void *ctx)
     {
         cat89_mor_release(p->category, p->leg[i]);
     }
-    cat89_priv_vec_free(&p->pairs, &p->allocator);
-    cat89_priv_free(&p->allocator, p);
+    cat89_extension_vec_free(&p->pairs, &p->allocator);
+    cat89_extension_free(&p->allocator, p);
 }
 
 static struct pb *pb_new(const struct provider *provider)
 {
     struct pb *p;
 
-    p = cat89_priv_alloc(&provider->allocator, sizeof(*p));
+    p = cat89_extension_alloc(&provider->allocator, sizeof(*p));
     if (p != NULL)
     {
         p->refs = 1;
@@ -70,7 +72,7 @@ static struct pb *pb_new(const struct provider *provider)
         p->leg[0] = NULL;
         p->leg[1] = NULL;
         p->leg[2] = NULL;
-        cat89_priv_vec_init(&p->pairs, sizeof(struct pair));
+        cat89_extension_vec_init(&p->pairs, sizeof(struct pair));
     }
     return p;
 }
@@ -207,12 +209,12 @@ static cat89_status array_new(const cat89_allocator *allocator, size_t n,
     {
         return CAT89_OK;
     }
-    st = cat89_priv_size_mul(n, elem, &bytes);
+    st = cat89_extension_size_mul(n, elem, &bytes);
     if (st != CAT89_OK)
     {
         return st;
     }
-    *out = cat89_priv_alloc(allocator, bytes);
+    *out = cat89_extension_alloc(allocator, bytes);
     return *out == NULL ? CAT89_NOMEM : CAT89_OK;
 }
 
@@ -235,7 +237,7 @@ static cat89_status index_right(struct pb *p, size_t n, struct pair **out)
         st = cat89_finset_apply(p->category, p->arrow[1], i, &index[i].a);
         if (st != CAT89_OK)
         {
-            cat89_priv_free(&p->allocator, index);
+            cat89_extension_free(&p->allocator, index);
             return st;
         }
         index[i].b = i;
@@ -267,7 +269,7 @@ static cat89_status match_left(struct pb *p, size_t i,
     while (j < n && index[j].a == key.a)
     {
         match.b = index[j].b;
-        st = cat89_priv_vec_push(&p->pairs, &p->allocator, &match);
+        st = cat89_extension_vec_push(&p->pairs, &p->allocator, &match);
         if (st != CAT89_OK)
         {
             return st;
@@ -294,11 +296,11 @@ static cat89_status ensure_index(struct provider *provider, struct pb *p,
     st = cat89_mor_retain(p->category, p->arrow[1]);
     if (st != CAT89_OK)
     {
-        cat89_priv_free(&p->allocator, index);
+        cat89_extension_free(&p->allocator, index);
         return st;
     }
     cat89_mor_release(provider->category, provider->indexed_right);
-    cat89_priv_free(&provider->allocator, provider->index);
+    cat89_extension_free(&provider->allocator, provider->index);
     provider->indexed_right = p->arrow[1];
     provider->index = index;
     provider->index_count = n;
@@ -353,7 +355,7 @@ static cat89_status projection(struct pb *p, size_t which)
                           p->pairs.len, &p->leg[which]);
     if (map != NULL)
     {
-        cat89_priv_free(&p->allocator, map);
+        cat89_extension_free(&p->allocator, map);
     }
     return st;
 }
@@ -487,7 +489,7 @@ static cat89_status factor(void *ctx, const cat89_cone *candidate,
     }
     if (mem != NULL)
     {
-        cat89_priv_free(&p->allocator, mem);
+        cat89_extension_free(&p->allocator, mem);
     }
     return st;
 }
@@ -623,8 +625,8 @@ static void provider_destroy(void *ctx)
     struct provider *p = ctx;
 
     cat89_mor_release(p->category, p->indexed_right);
-    cat89_priv_free(&p->allocator, p->index);
-    cat89_priv_free(&p->allocator, p);
+    cat89_extension_free(&p->allocator, p->index);
+    cat89_extension_free(&p->allocator, p);
 }
 
 static const cat89_pullback_ops provider_ops = {make, provider_destroy};
@@ -641,7 +643,7 @@ cat89_status cat89_finset_pullback_new(cat89_category *category,
         return CAT89_INVALID;
     }
     *out = NULL;
-    if (!cat89_priv_finset_is_category(category))
+    if (!cat89_finset_is_category(category))
     {
         return CAT89_INVALID;
     }
@@ -649,7 +651,7 @@ cat89_status cat89_finset_pullback_new(cat89_category *category,
     {
         allocator = cat89_allocator_default();
     }
-    p = cat89_priv_alloc(allocator, sizeof(*p));
+    p = cat89_extension_alloc(allocator, sizeof(*p));
     if (p == NULL)
     {
         return CAT89_NOMEM;

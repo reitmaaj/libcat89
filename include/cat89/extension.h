@@ -43,7 +43,7 @@ cat89_status cat89_extension_size_mul(size_t a, size_t b, size_t *out);
  * element width; use the same allocator for every push and free. A failed
  * push leaves the vector unchanged. at() returns a borrowed pointer, valid
  * until a mutating operation; it returns NULL for an out-of-range index.
- * Callers must not change the fields directly.
+ * Callers may reduce len (truncate), but must not change other fields.
  */
 typedef struct cat89_extension_vec
 {

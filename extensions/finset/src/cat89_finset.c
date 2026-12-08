@@ -1,5 +1,10 @@
-#include "cat89_priv.h"
+#include <cat89/extension.h>
+#include <limits.h>
+#include <string.h>
 #include <cat89/finset.h>
+#include "cat89_finset_priv.h"
+
+static const char finset_token = 0;
 
 struct ordinal
 {
@@ -139,10 +144,10 @@ static void dispose(struct finset_ctx *fs, struct function *f)
 {
     if (f->map != NULL)
     {
-        cat89_priv_free(&fs->allocator, f->map);
+        cat89_extension_free(&fs->allocator, f->map);
     }
-    cat89_priv_free(&fs->allocator, f->bits);
-    cat89_priv_free(&fs->allocator, f);
+    cat89_extension_free(&fs->allocator, f->bits);
+    cat89_extension_free(&fs->allocator, f);
 }
 
 static cat89_status function_new(struct finset_ctx *fs,
@@ -155,14 +160,14 @@ static cat89_status function_new(struct finset_ctx *fs,
     cat89_status st;
 
     *out = NULL;
-    st = cat89_priv_size_mul(is_identity ? 0 : (b->size == 2 ? words(a->size) : a->size),
+    st = cat89_extension_size_mul(is_identity ? 0 : (b->size == 2 ? words(a->size) : a->size),
                              b->size == 2 ? sizeof(unsigned long) : sizeof(size_t),
                              &bytes);
     if (st != CAT89_OK)
     {
         return st;
     }
-    f = cat89_priv_alloc(&fs->allocator, sizeof(*f));
+    f = cat89_extension_alloc(&fs->allocator, sizeof(*f));
     if (f == NULL)
     {
         return CAT89_NOMEM;
@@ -172,7 +177,7 @@ static cat89_status function_new(struct finset_ctx *fs,
     f->identity = is_identity;
     if (bytes != 0 && b->size == 2)
     {
-        f->bits = cat89_priv_alloc(&fs->allocator, bytes);
+        f->bits = cat89_extension_alloc(&fs->allocator, bytes);
         if (f->bits != NULL)
         {
             memset(f->bits, 0, bytes);
@@ -180,7 +185,7 @@ static cat89_status function_new(struct finset_ctx *fs,
     }
     else if (bytes != 0)
     {
-        f->map = cat89_priv_alloc(&fs->allocator, bytes);
+        f->map = cat89_extension_alloc(&fs->allocator, bytes);
     }
     if (bytes != 0 && f->map == NULL && f->bits == NULL)
     {
@@ -238,7 +243,7 @@ static cat89_status compose(void *ctx, const cat89_mor *g,
     if (left->identity || right->identity)
     {
         cat89_mor *m = (cat89_mor *)(void *)(left->identity ? right : left);
-        st = cat89_priv_ref_inc(&((struct function *)(void *)m)->refs);
+        st = cat89_extension_ref_inc(&((struct function *)(void *)m)->refs);
         if (st == CAT89_OK)
         {
             *out = m;
@@ -263,14 +268,14 @@ static cat89_status retain(void *ctx, cat89_mor *mor)
     struct function *f = (struct function *)(void *)mor;
 
     (void)ctx;
-    return cat89_priv_ref_inc(&f->refs);
+    return cat89_extension_ref_inc(&f->refs);
 }
 
 static void release(void *ctx, cat89_mor *mor)
 {
     struct finset_ctx *fs = ctx;
     struct function *f = (struct function *)(void *)mor;
-    if (!cat89_priv_ref_dec(&f->refs))
+    if (!cat89_extension_ref_dec(&f->refs))
     {
         return;
     }
@@ -302,9 +307,9 @@ static void destroy(void *ctx)
     {
         o = fs->objects;
         fs->objects = o->next;
-        cat89_priv_free(&fs->allocator, o);
+        cat89_extension_free(&fs->allocator, o);
     }
-    cat89_priv_free(&fs->allocator, fs);
+    cat89_extension_free(&fs->allocator, fs);
 }
 
 static const cat89_category_ops ops = {
@@ -357,7 +362,11 @@ static const cat89_eq_ops eq_ops = {obj_equal, mor_equal, NULL};
 
 static struct finset_ctx *context(const cat89_category *category)
 {
-    return cat89_priv_category_ctx_for(category, dom);
+    void *ctx = NULL;
+    cat89_status st;
+
+    st = cat89_extension_category_context(category, &finset_token, &ctx);
+    return st == CAT89_OK ? ctx : NULL;
 }
 
 cat89_status cat89_finset_category_new(const cat89_allocator *allocator,
@@ -386,7 +395,7 @@ cat89_status cat89_finset_category_new(const cat89_allocator *allocator,
     {
         return CAT89_INVALID;
     }
-    fs = cat89_priv_alloc(allocator, sizeof(*fs));
+    fs = cat89_extension_alloc(allocator, sizeof(*fs));
     if (fs == NULL)
     {
         return CAT89_NOMEM;
@@ -396,7 +405,8 @@ cat89_status cat89_finset_category_new(const cat89_allocator *allocator,
     fs->morphisms = NULL;
     fs->recent_obj = NULL;
     fs->recent_mor = NULL;
-    st = cat89_category_new(&ops, fs, allocator, &category);
+    st = cat89_extension_category_new(&ops, fs, &finset_token, allocator,
+                                      &category);
     if (st != CAT89_OK)
     {
         destroy(fs);
@@ -438,7 +448,7 @@ cat89_status cat89_finset_obj(cat89_category *category, size_t cardinality,
             return CAT89_OK;
         }
     }
-    o = cat89_priv_alloc(&fs->allocator, sizeof(*o));
+    o = cat89_extension_alloc(&fs->allocator, sizeof(*o));
     if (o == NULL)
     {
         return CAT89_NOMEM;
@@ -533,7 +543,7 @@ cat89_status cat89_finset_apply(const cat89_category *category,
     return CAT89_OK;
 }
 
-int cat89_priv_finset_is_category(const cat89_category *category)
+int cat89_finset_is_category(const cat89_category *category)
 {
     return context(category) != NULL;
 }

@@ -58,11 +58,21 @@ cat89_status cat89_predicate_new(cat89_category *category,
     return CAT89_OK;
 }
 
-void cat89_priv_predicate_set_join(
-    cat89_predicate_doctrine *d,
-    cat89_status (*join)(void *, cat89_mor *, cat89_mor *, cat89_mor **))
+cat89_status cat89_predicate_new_with_join(
+    cat89_category *category, const cat89_obj *truth,
+    const cat89_predicate_ops *ops,
+    cat89_status (*join)(void *, cat89_mor *, cat89_mor *, cat89_mor **),
+    void *ctx, const cat89_allocator *allocator,
+    cat89_predicate_doctrine **out)
 {
-    d->join = join;
+    cat89_status st;
+
+    st = cat89_predicate_new(category, truth, ops, ctx, allocator, out);
+    if (st == CAT89_OK)
+    {
+        (*out)->join = join;
+    }
+    return st;
 }
 
 cat89_status cat89_predicate_retain(cat89_predicate_doctrine *d)

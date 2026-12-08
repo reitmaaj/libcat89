@@ -14,6 +14,12 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 inc="$root/include"
 src="$root/src"
 
+# Extensions must use public construction points.
+if grep -rE '#[[:space:]]*include[[:space:]]*[<"][^">]*cat89_priv\.h' "$root/extensions"; then
+    echo "ARCH FAIL: extension includes private core header" >&2
+    exit 1
+fi
+
 # ---- exported-symbol inventory -------------------------------------------
 if [ ! -f "$root/build/libcat89.a" ]; then
     printf 'ARCH SKIP: build/libcat89.a absent (run just build first)\n'
@@ -35,7 +41,7 @@ else
         | grep '^cat89_' \
         | while read -r sym; do
             if ! grep -rq "\b$sym\b" "$inc/cat89.h" "$inc"/cat89/*.h \
-                "$src/cat89_priv.h" "$src/cat89_test.h" 2>/dev/null; then
+                "$src/cat89_priv.h" "$src/cat89_test.h" "$root"/extensions/*/src/*.h 2>/dev/null; then
                 printf 'ARCH FAIL: exported %s has no declaration in a public header\n' "$sym"
                 exit 1
             fi

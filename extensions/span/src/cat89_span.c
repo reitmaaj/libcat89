@@ -1,6 +1,10 @@
-#include "cat89_priv.h"
+#include <cat89/extension.h>
+#include <limits.h>
+#include <string.h>
 #include <cat89/finset.h>
 #include <cat89/span.h>
+
+static const char span_token = 0;
 #include <stdlib.h>
 
 struct entry
@@ -15,7 +19,7 @@ struct span_mor
     unsigned long refs;
     const cat89_obj *dom;
     const cat89_obj *cod;
-    cat89_priv_vec entries;
+    cat89_extension_vec entries;
     struct span_mor *next;
 };
 
@@ -81,22 +85,22 @@ static struct span_mor *mor_new(struct span_ctx *s, const cat89_obj *a,
 {
     struct span_mor *m;
 
-    m = cat89_priv_alloc(&s->allocator, sizeof(*m));
+    m = cat89_extension_alloc(&s->allocator, sizeof(*m));
     if (m != NULL)
     {
         m->refs = 1;
         m->dom = a;
         m->cod = b;
         m->next = NULL;
-        cat89_priv_vec_init(&m->entries, sizeof(struct entry));
+        cat89_extension_vec_init(&m->entries, sizeof(struct entry));
     }
     return m;
 }
 
 static void dispose(struct span_ctx *s, struct span_mor *m)
 {
-    cat89_priv_vec_free(&m->entries, &s->allocator);
-    cat89_priv_free(&s->allocator, m);
+    cat89_extension_vec_free(&m->entries, &s->allocator);
+    cat89_extension_free(&s->allocator, m);
 }
 
 static int compare(const void *left, const void *right)
@@ -187,7 +191,7 @@ static cat89_status identity(void *ctx, const cat89_obj *obj,
     {
         e.a = i;
         e.b = i;
-        st = cat89_priv_vec_push(&m->entries, &s->allocator, &e);
+        st = cat89_extension_vec_push(&m->entries, &s->allocator, &e);
     }
     return finish(s, m, st, out);
 }
@@ -237,7 +241,7 @@ static cat89_status multiply_row(struct span_ctx *s, struct span_mor *m,
         }
         e.b = entries[i].b;
         e.count = f->count * entries[i].count;
-        st = cat89_priv_vec_push(&m->entries, &s->allocator, &e);
+        st = cat89_extension_vec_push(&m->entries, &s->allocator, &e);
         if (st != CAT89_OK)
         {
             return st;
@@ -275,7 +279,7 @@ static cat89_status retain(void *ctx, cat89_mor *mor)
     struct span_mor *m = (struct span_mor *)(void *)mor;
 
     (void)ctx;
-    return cat89_priv_ref_inc(&m->refs);
+    return cat89_extension_ref_inc(&m->refs);
 }
 
 static void release(void *ctx, cat89_mor *mor)
@@ -284,7 +288,7 @@ static void release(void *ctx, cat89_mor *mor)
     struct span_mor *m = (struct span_mor *)(void *)mor;
     struct span_mor **link;
 
-    if (!cat89_priv_ref_dec(&m->refs))
+    if (!cat89_extension_ref_dec(&m->refs))
     {
         return;
     }
@@ -311,7 +315,7 @@ static void destroy(void *ctx)
         dispose(s, m);
     }
     cat89_category_release(s->base);
-    cat89_priv_free(&s->allocator, s);
+    cat89_extension_free(&s->allocator, s);
 }
 
 static const cat89_category_ops ops = {
@@ -355,7 +359,11 @@ static const cat89_eq_ops eq_ops = {obj_equal, mor_equal, NULL};
 
 static struct span_ctx *context(const cat89_category *category)
 {
-    return cat89_priv_category_ctx_for(category, dom);
+    void *ctx = NULL;
+    cat89_status st;
+
+    st = cat89_extension_category_context(category, &span_token, &ctx);
+    return st == CAT89_OK ? ctx : NULL;
 }
 
 cat89_status cat89_span_category_new(cat89_category *base,
@@ -376,7 +384,7 @@ cat89_status cat89_span_category_new(cat89_category *base,
         return CAT89_INVALID;
     }
     *out = NULL;
-    if (!cat89_priv_finset_is_category(base))
+    if (!cat89_finset_is_category(base))
     {
         return CAT89_INVALID;
     }
@@ -389,7 +397,7 @@ cat89_status cat89_span_category_new(cat89_category *base,
     {
         return st;
     }
-    s = cat89_priv_alloc(allocator, sizeof(*s));
+    s = cat89_extension_alloc(allocator, sizeof(*s));
     if (s == NULL)
     {
         cat89_category_release(base);
@@ -398,7 +406,8 @@ cat89_status cat89_span_category_new(cat89_category *base,
     s->allocator = *allocator;
     s->base = base;
     s->live = NULL;
-    st = cat89_category_new(&ops, s, allocator, &category);
+    st = cat89_extension_category_new(&ops, s, &span_token, allocator,
+                                      &category);
     if (st != CAT89_OK)
     {
         destroy(s);
@@ -491,7 +500,7 @@ cat89_status cat89_span_mor_new(cat89_category *category,
         }
         if (st == CAT89_OK)
         {
-            st = cat89_priv_vec_push(&m->entries, &s->allocator, &e);
+            st = cat89_extension_vec_push(&m->entries, &s->allocator, &e);
         }
     }
     return finish(s, m, st, out);

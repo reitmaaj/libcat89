@@ -25,6 +25,14 @@ cat89_status cat89_predicate_new(cat89_category *category,
                                 const cat89_predicate_ops *ops, void *ctx,
                                 const cat89_allocator *allocator,
                                 cat89_predicate_doctrine **out);
+/* Optional optimized join provider, selected at construction time.
+ * NULL join preserves the derived De Morgan implementation. */
+cat89_status cat89_predicate_new_with_join(
+    cat89_category *category, const cat89_obj *truth,
+    const cat89_predicate_ops *ops,
+    cat89_status (*join)(void *, cat89_mor *, cat89_mor *, cat89_mor **),
+    void *ctx, const cat89_allocator *allocator,
+    cat89_predicate_doctrine **out);
 cat89_status cat89_predicate_retain(cat89_predicate_doctrine *doctrine);
 void cat89_predicate_release(cat89_predicate_doctrine *doctrine);
 cat89_category *cat89_predicate_category(const cat89_predicate_doctrine *d);

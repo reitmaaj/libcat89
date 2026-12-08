@@ -11,6 +11,9 @@ cat89_status cat89_finset_category_new(const cat89_allocator *allocator,
                                       cat89_category **out_category,
                                       cat89_eq **out_eq);
 
+/* Recognize the concrete backend without inspecting foreign contexts. */
+int cat89_finset_is_category(const cat89_category *category);
+
 /* Borrowed interned object, valid for the category lifetime. */
 cat89_status cat89_finset_obj(cat89_category *category, size_t cardinality,
                              const cat89_obj **out_obj);

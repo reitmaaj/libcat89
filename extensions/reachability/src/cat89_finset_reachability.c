@@ -1,4 +1,6 @@
-#include "cat89_priv.h"
+#include <cat89/extension.h>
+#include <limits.h>
+#include <string.h>
 #include <cat89/finset_reachability.h>
 #include <cat89/finset.h>
 
@@ -26,13 +28,13 @@ static cat89_status array(const cat89_allocator *a, size_t n, size_t width,
                           void **out)
 {
     size_t bytes;
-    cat89_status st = cat89_priv_size_mul(n, width, &bytes);
+    cat89_status st = cat89_extension_size_mul(n, width, &bytes);
     *out = NULL;
     if (st != CAT89_OK)
     {
         return st;
     }
-    *out = cat89_priv_alloc(a, bytes);
+    *out = cat89_extension_alloc(a, bytes);
     return *out == NULL ? CAT89_NOMEM : CAT89_OK;
 }
 
@@ -44,20 +46,20 @@ void cat89_finset_reachability_release(cat89_finset_reachability *r)
         return;
     }
     a = r->allocator;
-    cat89_priv_free(&a, r->source);
-    cat89_priv_free(&a, r->target);
-    cat89_priv_free(&a, r->offset);
-    cat89_priv_free(&a, r->incoming);
-    cat89_priv_free(&a, r->seed);
-    cat89_priv_free(&a, r->enabled);
-    cat89_priv_free(&a, r->next_seed);
-    cat89_priv_free(&a, r->next_enabled);
-    cat89_priv_free(&a, r->distance);
-    cat89_priv_free(&a, r->queue);
-    cat89_priv_free(&a, r->added);
-    cat89_priv_free(&a, r->queued);
+    cat89_extension_free(&a, r->source);
+    cat89_extension_free(&a, r->target);
+    cat89_extension_free(&a, r->offset);
+    cat89_extension_free(&a, r->incoming);
+    cat89_extension_free(&a, r->seed);
+    cat89_extension_free(&a, r->enabled);
+    cat89_extension_free(&a, r->next_seed);
+    cat89_extension_free(&a, r->next_enabled);
+    cat89_extension_free(&a, r->distance);
+    cat89_extension_free(&a, r->queue);
+    cat89_extension_free(&a, r->added);
+    cat89_extension_free(&a, r->queued);
     cat89_category_release(r->category);
-    cat89_priv_free(&a, r);
+    cat89_extension_free(&a, r);
 }
 
 static cat89_status arrays(cat89_finset_reachability *r)
@@ -87,7 +89,7 @@ static cat89_status arrays(cat89_finset_reachability *r)
                 (i < 8 ? r->cells : r->n);
         if (i == 9)
         {
-            st = cat89_priv_size_add(count, 1, &count);
+            st = cat89_extension_size_add(count, 1, &count);
             if (st != CAT89_OK)
             {
                 return st;
@@ -147,7 +149,7 @@ static cat89_status setup(cat89_finset_reachability *r,
     if (st == CAT89_OK)
         st = cat89_finset_obj(r->category, 2, &r->truth);
     if (st == CAT89_OK)
-        st = cat89_priv_size_mul(r->families, r->n, &r->cells);
+        st = cat89_extension_size_mul(r->families, r->n, &r->cells);
     if (st == CAT89_OK)
         st = cat89_finset_obj(r->category, r->cells, &r->seed_domain);
     if (st == CAT89_OK)
@@ -171,14 +173,14 @@ static cat89_status create(
     if (out == NULL)
         return CAT89_INVALID;
     *out = NULL;
-    if (!cat89_priv_finset_is_category(category))
+    if (!cat89_finset_is_category(category))
         return CAT89_INVALID;
     if (allocator == NULL)
         allocator = cat89_allocator_default();
     if (allocator->alloc == NULL || allocator->realloc == NULL ||
         allocator->free == NULL)
         return CAT89_INVALID;
-    r = cat89_priv_alloc(allocator, sizeof(*r));
+    r = cat89_extension_alloc(allocator, sizeof(*r));
     if (r == NULL)
         return CAT89_NOMEM;
     /* Use explicit initialization via C89 aggregate assignment. */
@@ -191,7 +193,7 @@ static cat89_status create(
     st = cat89_category_retain(category);
     if (st != CAT89_OK)
     {
-        cat89_priv_free(allocator, r);
+        cat89_extension_free(allocator, r);
         return st;
     }
     r->category = category;
