@@ -157,8 +157,9 @@ static cat89_status prior(void *ctx, const cat89_game_state *s,
 
 static cat89_game model(graph *g)
 {
-    cat89_game out = {g, 2, ACTIONS, NODES, -1, 1, 1,
+    cat89_game out = {NULL, 2, ACTIONS, NODES, -1, 1, 1,
                       initial, release, player, actions, child, values};
+    out.ctx = g;
     return out;
 }
 

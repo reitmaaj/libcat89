@@ -235,11 +235,12 @@ static void test_contracts(cat89_game *g, cat89_game_search_problem *p,
 int main(void)
 {
     fixture f = {0, 0};
-    cat89_game g = {&f, 2, 2, 12, -1, 1, 1,
+    cat89_game g = {NULL, 2, 2, 12, -1, 1, 1,
                     initial, release, player, actions, child, returns};
     cat89_game_search_problem p;
     cat89_game_state *s;
     cat89_game_state *next;
+    g.ctx = &f;
     memset(&p, 0, sizeof(p));
     p.game = &g;
     p.root = NULL;
