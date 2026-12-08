@@ -218,6 +218,41 @@ static void test_quadratic(void)
     cat89_opt_release(p);
 }
 
+#ifdef CAT89_TEST_HIGHS
+static void test_diagnostics(void)
+{
+    cat89_opt_problem *p = NULL;
+    cat89_opt_variable v = {{1, 0, 0.0, 0.0}, 1.0, 0};
+    size_t id;
+    double coefficient = 1.0;
+    cat89_opt_row row = {{1, 0, 3.0, 0.0}, 1, NULL, NULL};
+    double warm = 4.0;
+    double x = -1.0;
+    double value = -1.0;
+    double cd = -999.0;
+    double rd = -999.0;
+    cat89_opt_result result;
+    cat89_solver_highs_info info;
+    row.columns = &id;
+    row.values = &coefficient;
+    T_STATUS(cat89_opt_new(NULL, CAT89_OPT_MINIMIZE, 0.0, &p), CAT89_OK);
+    T_STATUS(cat89_opt_add_variable(p, &v, &id), CAT89_OK);
+    T_STATUS(cat89_opt_add_row(p, &row), CAT89_OK);
+    T_STATUS(cat89_solver_highs_solve(p, NULL, &warm, 1, &x, 1,
+        &result, &value, &cd, 1, &rd, 1, &info), CAT89_OK);
+    T_ASSERT(result == CAT89_OPT_OPTIMAL && info.has_dual);
+    T_ASSERT(x > 2.999999 && x < 3.000001);
+    T_ASSERT(cd > -1e-6 && cd < 1e-6);
+    T_ASSERT(rd > 0.999999 && rd < 1.000001);
+    warm = 2.0;
+    T_STATUS(cat89_solver_highs_solve(p, NULL, &warm, 1, &x, 1,
+        &result, &value, &cd, 1, &rd, 1, &info), CAT89_DOMAIN);
+    T_ASSERT(result == CAT89_OPT_UNKNOWN && !info.has_dual);
+    T_ASSERT(x > 2.999999 && x < 3.000001);
+    cat89_opt_release(p);
+}
+#endif
+
 int main(void)
 {
     T_START();
@@ -227,6 +262,7 @@ int main(void)
 #ifdef CAT89_TEST_HIGHS
     test_highs_family();
     test_highs_lp();
+    test_diagnostics();
 #endif
     return T_END() ? 0 : 1;
 }

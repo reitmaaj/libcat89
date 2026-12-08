@@ -25,7 +25,7 @@ header or library is required by standard builds. It rejects unsupported
 coefficient ranges rather than permitting silent solver truncation.
 The adapter deliberately uses a conservative INT_MAX dimension limit.
 The provider reports numerical outcomes and independently checked primal
-witnesses; duals, certificates, termination details, warm starts, standalone matrix categories and batch rewrite application remain future increments.
+witnesses; exact certificates, full termination details, persistent basis reuse, standalone matrix categories and batch rewrite application remain future increments.
 
 Build and test:
 - just test
@@ -73,3 +73,13 @@ with weighted objective and optional extra resource rows. This selects
 parallel-independent candidates, but does not execute a concurrent batch.
 The initial checker recomputes footprints for pairs; indexed conflict
 construction and residual match transport remain optimizations/follow-ups.
+
+## HiGHS diagnostics and warm starts
+
+The original solver callback remains unchanged. The optional typed
+cat89_solver_highs_solve interface accepts a complete feasible primal
+start, independently validates it, and submits it to a new HiGHS context.
+It returns available LP/QP reduced costs and row duals, MIP bounds and
+gap, and a time-limit indicator. Dual arrays are published only after
+primal validation. No exact certificates or persistent session/basis
+reuse are claimed. MIP results do not carry LP duals.

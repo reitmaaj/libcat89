@@ -1,7 +1,9 @@
 #include <cat89/solver_highs.h>
 #include <interfaces/highs_c_api.h>
 
+#include <float.h>
 #include <limits.h>
+#include <string.h>
 #include <stdlib.h>
 
 /* Conservative portable limit, also valid for 64-bit HighsInt builds. */
@@ -326,10 +328,80 @@ static cat89_status extract(void *h, double *x, cat89_opt_result *result)
     return CAT89_OK;
 }
 
-cat89_status cat89_solver_highs_run(void *ctx,
+typedef struct request
+{
+    const double *start;
+    double *column_dual;
+    double *row_dual;
+    cat89_solver_highs_info info;
+} request;
+
+static int finite_number(double x)
+{
+    return x >= -DBL_MAX && x <= DBL_MAX;
+}
+
+static int finite_array(const double *x, size_t n)
+{
+    size_t i;
+    for (i = 0; x && i < n; ++i)
+    {
+        if (!finite_number(x[i]))
+        {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+static cat89_status diagnostics(void *h, const model *m, request *r,
+    cat89_opt_result result)
+{
+    HighsInt dual;
+    double bound;
+    double gap;
+    if (!r)
+    {
+        return CAT89_OK;
+    }
+    r->info.time_limit = Highs_getModelStatus(h) == kHighsModelStatusTimeLimit;
+    if (m->mip && (result == CAT89_OPT_FEASIBLE || result == CAT89_OPT_OPTIMAL))
+    {
+        if (Highs_getDoubleInfoValue(h, "mip_dual_bound", &bound) ==
+            kHighsStatusOk && finite_number(bound))
+        {
+            r->info.has_bound = 1;
+            r->info.bound = bound;
+        }
+        if (Highs_getDoubleInfoValue(h, "mip_gap", &gap) ==
+            kHighsStatusOk && finite_number(gap) && gap >= 0.0)
+        {
+            r->info.has_gap = 1;
+            r->info.relative_gap = gap;
+        }
+    }
+    if (!m->mip && result == CAT89_OPT_OPTIMAL &&
+        Highs_getIntInfoValue(h, "dual_solution_status", &dual) ==
+        kHighsStatusOk && dual == kHighsSolutionStatusFeasible)
+    {
+        if ((r->column_dual || r->row_dual) &&
+            (Highs_getSolution(h, NULL, r->column_dual, NULL, r->row_dual) !=
+             kHighsStatusOk ||
+             !finite_array(r->column_dual, (size_t)m->cols) ||
+             !finite_array(r->row_dual, (size_t)m->rows)))
+        {
+            return CAT89_CALLBACK;
+        }
+        r->info.has_dual = 1;
+    }
+    return CAT89_OK;
+}
+
+static cat89_status run(void *ctx,
     const cat89_opt_problem *p, const cat89_opt_options *o,
     double *x, cat89_opt_result *result)
 {
+    request *r = ctx;
     model m = {0};
     cat89_status s;
     void *h;
@@ -340,7 +412,7 @@ cat89_status cat89_solver_highs_run(void *ctx,
         return CAT89_INVALID;
     }
     *result = CAT89_OPT_UNKNOWN;
-    if (ctx || !p || !o || (cat89_opt_variable_count(p) && !x))
+    if (!p || !o || (cat89_opt_variable_count(p) && !x))
     {
         return CAT89_INVALID;
     }
@@ -368,6 +440,11 @@ cat89_status cat89_solver_highs_run(void *ctx,
     {
         s = submit(h, &m, p);
     }
+    if (s == CAT89_OK && r && r->start &&
+        Highs_setSolution(h, r->start, NULL, NULL, NULL) != kHighsStatusOk)
+    {
+        s = CAT89_CALLBACK;
+    }
     if (s == CAT89_OK)
     {
         if (Highs_run(h) == kHighsStatusError)
@@ -377,9 +454,107 @@ cat89_status cat89_solver_highs_run(void *ctx,
         else
         {
             s = extract(h, x, result);
+            if (s == CAT89_OK)
+            {
+                s = diagnostics(h, &m, r, *result);
+            }
         }
     }
     clear_model(&m);
     Highs_destroy(h);
+    return s;
+}
+
+cat89_status cat89_solver_highs_run(void *ctx,
+    const cat89_opt_problem *p, const cat89_opt_options *o,
+    double *x, cat89_opt_result *result)
+{
+    if (ctx)
+    {
+        if (result)
+        {
+            *result = CAT89_OPT_UNKNOWN;
+        }
+        return CAT89_INVALID;
+    }
+    return run(NULL, p, o, x, result);
+}
+
+static int matching_buffer(const void *p, size_t n, size_t expected)
+{
+    return p ? n == expected : n == 0;
+}
+
+cat89_status cat89_solver_highs_solve(const cat89_opt_problem *p,
+    const cat89_opt_options *options, const double *start, size_t start_count,
+    double *x, size_t count, cat89_opt_result *result, double *objective,
+    double *column_dual, size_t column_count, double *row_dual,
+    size_t row_count, cat89_solver_highs_info *info)
+{
+    const cat89_solver_highs_info empty = {0};
+    request r = {0};
+    cat89_status s;
+    double value;
+    int valid;
+    if (result)
+    {
+        *result = CAT89_OPT_UNKNOWN;
+    }
+    if (!info)
+    {
+        return CAT89_INVALID;
+    }
+    *info = empty;
+    if (!p || !result || !objective ||
+        !matching_buffer(start, start_count, cat89_opt_variable_count(p)) ||
+        !matching_buffer(column_dual, column_count, cat89_opt_variable_count(p)) ||
+        !matching_buffer(row_dual, row_count, cat89_opt_row_count(p)))
+    {
+        return CAT89_INVALID;
+    }
+    if (start)
+    {
+        s = cat89_opt_validate(p, start, start_count,
+            options ? options->tolerance : 1e-6, &valid, &value);
+        if (s != CAT89_OK)
+        {
+            return s;
+        }
+        if (!valid)
+        {
+            return CAT89_DOMAIN;
+        }
+    }
+    r.start = start;
+    if (column_dual)
+    {
+        r.column_dual = array(column_count, sizeof(double));
+    }
+    if (row_dual)
+    {
+        r.row_dual = array(row_count, sizeof(double));
+    }
+    if ((column_dual && !r.column_dual) || (row_dual && !r.row_dual))
+    {
+        s = CAT89_NOMEM;
+    }
+    else
+    {
+        s = cat89_opt_solve(p, run, &r, options, x, count, result, objective);
+    }
+    if (s == CAT89_OK)
+    {
+        if (r.info.has_dual && column_dual)
+        {
+            memcpy(column_dual, r.column_dual, column_count * sizeof(double));
+        }
+        if (r.info.has_dual && row_dual)
+        {
+            memcpy(row_dual, r.row_dual, row_count * sizeof(double));
+        }
+        *info = r.info;
+    }
+    free(r.column_dual);
+    free(r.row_dual);
     return s;
 }
