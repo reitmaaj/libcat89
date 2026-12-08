@@ -7,8 +7,12 @@
  * tokens owned by the store. One logical builder mutation is one vector append,
  * so a failed mutation leaves the builder exactly as it was. */
 
-#include "cat89_priv.h"
-#include "cat89_test.h"
+#include <cat89/extension.h>
+#include <limits.h>
+#include <string.h>
+#ifdef CAT89_TESTING
+#include "cat89_finite_test.h"
+#endif
 #include <cat89/finite.h>
 
 #define FIN_SENTINEL ((unsigned long)-1)
@@ -29,9 +33,9 @@ struct finite_composition_row
 struct cat89_finite_builder
 {
     cat89_allocator allocator;
-    cat89_priv_vec ident;
-    cat89_priv_vec mors;
-    cat89_priv_vec comps;
+    cat89_extension_vec ident;
+    cat89_extension_vec mors;
+    cat89_extension_vec comps;
 };
 
 /* ------------------------------------------------------------- builder */
@@ -56,15 +60,15 @@ cat89_status cat89_finite_builder_new(const cat89_allocator *allocator,
         actual = allocator;
     }
 
-    builder = cat89_priv_alloc(actual, sizeof(*builder));
+    builder = cat89_extension_alloc(actual, sizeof(*builder));
     if (builder == NULL)
     {
         return CAT89_NOMEM;
     }
     builder->allocator = *actual;
-    cat89_priv_vec_init(&builder->ident, sizeof(unsigned long));
-    cat89_priv_vec_init(&builder->mors, sizeof(struct finite_morphism_row));
-    cat89_priv_vec_init(&builder->comps, sizeof(struct finite_composition_row));
+    cat89_extension_vec_init(&builder->ident, sizeof(unsigned long));
+    cat89_extension_vec_init(&builder->mors, sizeof(struct finite_morphism_row));
+    cat89_extension_vec_init(&builder->comps, sizeof(struct finite_composition_row));
 
     *out_builder = builder;
     return CAT89_OK;
@@ -73,7 +77,7 @@ cat89_status cat89_finite_builder_new(const cat89_allocator *allocator,
 static const struct finite_morphism_row *
 builder_mor(const cat89_finite_builder *builder, unsigned long i)
 {
-    return (const struct finite_morphism_row *)cat89_priv_vec_at(&builder->mors,
+    return (const struct finite_morphism_row *)cat89_extension_vec_at(&builder->mors,
                                                                  i);
 }
 
@@ -100,7 +104,7 @@ cat89_status cat89_finite_add_object(cat89_finite_builder *builder,
         return CAT89_INVALID;
     }
     sentinel = FIN_SENTINEL;
-    st = cat89_priv_vec_push(&builder->ident, &builder->allocator, &sentinel);
+    st = cat89_extension_vec_push(&builder->ident, &builder->allocator, &sentinel);
     if (st != CAT89_OK)
     {
         return st;
@@ -136,7 +140,7 @@ cat89_status cat89_finite_add_morphism(cat89_finite_builder *builder,
     }
     row.dom = dom;
     row.cod = cod;
-    st = cat89_priv_vec_push(&builder->mors, &builder->allocator, &row);
+    st = cat89_extension_vec_push(&builder->mors, &builder->allocator, &row);
     if (st != CAT89_OK)
     {
         return st;
@@ -195,7 +199,7 @@ cat89_status cat89_finite_set_composition(cat89_finite_builder *builder,
     row.g = g;
     row.f = f;
     row.result = result;
-    st = cat89_priv_vec_push(&builder->comps, &builder->allocator, &row);
+    st = cat89_extension_vec_push(&builder->comps, &builder->allocator, &row);
     return st;
 }
 
@@ -205,10 +209,10 @@ void cat89_finite_builder_release(cat89_finite_builder *builder)
     {
         return;
     }
-    cat89_priv_vec_free(&builder->ident, &builder->allocator);
-    cat89_priv_vec_free(&builder->mors, &builder->allocator);
-    cat89_priv_vec_free(&builder->comps, &builder->allocator);
-    cat89_priv_free(&builder->allocator, builder);
+    cat89_extension_vec_free(&builder->ident, &builder->allocator);
+    cat89_extension_vec_free(&builder->mors, &builder->allocator);
+    cat89_extension_vec_free(&builder->comps, &builder->allocator);
+    cat89_extension_free(&builder->allocator, builder);
 }
 
 /* ---------------------------------------------------------- validation */
@@ -288,7 +292,7 @@ static int comp_row_ok(const cat89_finite_builder *builder, size_t i)
     const struct finite_morphism_row *grow;
     const struct finite_morphism_row *rrow;
 
-    row = (const struct finite_composition_row *)cat89_priv_vec_at(
+    row = (const struct finite_composition_row *)cat89_extension_vec_at(
         &builder->comps, i);
     if (row->g >= builder->mors.len)
     {
@@ -343,7 +347,7 @@ static void comp_lookup_row(const cat89_finite_builder *builder,
 {
     const struct finite_composition_row *row;
 
-    row = (const struct finite_composition_row *)cat89_priv_vec_at(
+    row = (const struct finite_composition_row *)cat89_extension_vec_at(
         &builder->comps, i);
     if (row->g != g)
     {
@@ -629,20 +633,20 @@ static int store_drop(struct cat89_finite_store *store)
 {
     int dropped;
 
-    dropped = cat89_priv_ref_dec(&store->refs);
+    dropped = cat89_extension_ref_dec(&store->refs);
     return dropped;
 }
 
 static void store_dispose(struct cat89_finite_store *store)
 {
-    cat89_priv_free(&store->allocator, store->obj_mem);
-    cat89_priv_free(&store->allocator, store->dom);
-    cat89_priv_free(&store->allocator, store->cod);
-    cat89_priv_free(&store->allocator, store->ident);
-    cat89_priv_free(&store->allocator, store->cg);
-    cat89_priv_free(&store->allocator, store->cf);
-    cat89_priv_free(&store->allocator, store->cr);
-    cat89_priv_free(&store->allocator, store);
+    cat89_extension_free(&store->allocator, store->obj_mem);
+    cat89_extension_free(&store->allocator, store->dom);
+    cat89_extension_free(&store->allocator, store->cod);
+    cat89_extension_free(&store->allocator, store->ident);
+    cat89_extension_free(&store->allocator, store->cg);
+    cat89_extension_free(&store->allocator, store->cf);
+    cat89_extension_free(&store->allocator, store->cr);
+    cat89_extension_free(&store->allocator, store);
 }
 
 static void store_release(struct cat89_finite_store *store)
@@ -664,7 +668,7 @@ static cat89_status store_retain(struct cat89_finite_store *store)
 {
     cat89_status st;
 
-    st = cat89_priv_ref_inc(&store->refs);
+    st = cat89_extension_ref_inc(&store->refs);
     return st;
 }
 
@@ -706,7 +710,7 @@ static cat89_status mor_make(struct cat89_finite_store *store,
     {
         return st;
     }
-    mor = cat89_priv_alloc(&store->allocator, sizeof(*mor));
+    mor = cat89_extension_alloc(&store->allocator, sizeof(*mor));
     if (mor == NULL)
     {
         store_release(store);
@@ -725,7 +729,7 @@ static int mor_drop(struct fin_mor *mor)
 {
     int dropped;
 
-    dropped = cat89_priv_ref_dec(&mor->refs);
+    dropped = cat89_extension_ref_dec(&mor->refs);
     return dropped;
 }
 
@@ -761,7 +765,7 @@ static void mor_dispose(struct fin_mor *mor)
 
     store = mor->store;
     mor_unlink(store, mor);
-    cat89_priv_free(&store->allocator, mor);
+    cat89_extension_free(&store->allocator, mor);
     store_release(store);
 }
 
@@ -856,7 +860,7 @@ static cat89_status fin_retain(void *ctx, cat89_mor *mor)
 
     (void)ctx;
     m = mor_handle(mor);
-    st = cat89_priv_ref_inc(&m->refs);
+    st = cat89_extension_ref_inc(&m->refs);
     return st;
 }
 
@@ -972,7 +976,7 @@ static cat89_status iter_open_obj(void *ctx, cat89_obj_iter **out_iter)
     struct cat89_finite_store *store = ctx;
     struct fin_iter *it;
 
-    it = cat89_priv_alloc(&store->allocator, sizeof(*it));
+    it = cat89_extension_alloc(&store->allocator, sizeof(*it));
     if (it == NULL)
     {
         return CAT89_NOMEM;
@@ -1015,7 +1019,7 @@ static void obj_iter_close_fn(void *ctx, cat89_obj_iter *iter)
     {
         return;
     }
-    cat89_priv_free(&store->allocator, it);
+    cat89_extension_free(&store->allocator, it);
 }
 
 static cat89_status iter_open_mor(void *ctx, cat89_mor_iter **out_iter)
@@ -1023,7 +1027,7 @@ static cat89_status iter_open_mor(void *ctx, cat89_mor_iter **out_iter)
     struct cat89_finite_store *store = ctx;
     struct fin_iter *it;
 
-    it = cat89_priv_alloc(&store->allocator, sizeof(*it));
+    it = cat89_extension_alloc(&store->allocator, sizeof(*it));
     if (it == NULL)
     {
         return CAT89_NOMEM;
@@ -1071,7 +1075,7 @@ static void mor_iter_close_fn(void *ctx, cat89_mor_iter *iter)
     {
         return;
     }
-    cat89_priv_free(&store->allocator, it);
+    cat89_extension_free(&store->allocator, it);
 }
 
 static const cat89_eq_ops fin_eq_ops = {obj_equal_fn, mor_equal_fn, NULL};
@@ -1098,12 +1102,12 @@ static cat89_status alloc_ul_array(const cat89_allocator *allocator,
     {
         return CAT89_OK;
     }
-    st = cat89_priv_size_mul(count, sizeof(unsigned long), &bytes);
+    st = cat89_extension_size_mul(count, sizeof(unsigned long), &bytes);
     if (st != CAT89_OK)
     {
         return st;
     }
-    *out = cat89_priv_alloc(allocator, bytes);
+    *out = cat89_extension_alloc(allocator, bytes);
     if (*out == NULL)
     {
         return CAT89_NOMEM;
@@ -1113,14 +1117,14 @@ static cat89_status alloc_ul_array(const cat89_allocator *allocator,
 
 static void store_free_partial(struct cat89_finite_store *store)
 {
-    cat89_priv_free(&store->allocator, store->obj_mem);
-    cat89_priv_free(&store->allocator, store->dom);
-    cat89_priv_free(&store->allocator, store->cod);
-    cat89_priv_free(&store->allocator, store->ident);
-    cat89_priv_free(&store->allocator, store->cg);
-    cat89_priv_free(&store->allocator, store->cf);
-    cat89_priv_free(&store->allocator, store->cr);
-    cat89_priv_free(&store->allocator, store);
+    cat89_extension_free(&store->allocator, store->obj_mem);
+    cat89_extension_free(&store->allocator, store->dom);
+    cat89_extension_free(&store->allocator, store->cod);
+    cat89_extension_free(&store->allocator, store->ident);
+    cat89_extension_free(&store->allocator, store->cg);
+    cat89_extension_free(&store->allocator, store->cf);
+    cat89_extension_free(&store->allocator, store->cr);
+    cat89_extension_free(&store->allocator, store);
 }
 
 static cat89_status store_alloc_arrays(struct cat89_finite_store *store,
@@ -1131,7 +1135,7 @@ static cat89_status store_alloc_arrays(struct cat89_finite_store *store,
 
     if (n_obj > 0)
     {
-        store->obj_mem = cat89_priv_alloc(&store->allocator, n_obj);
+        store->obj_mem = cat89_extension_alloc(&store->allocator, n_obj);
         if (store->obj_mem == NULL)
         {
             return CAT89_NOMEM;
@@ -1188,7 +1192,7 @@ static void store_copy_comp(const cat89_finite_builder *builder,
 {
     const struct finite_composition_row *crow;
 
-    crow = (const struct finite_composition_row *)cat89_priv_vec_at(
+    crow = (const struct finite_composition_row *)cat89_extension_vec_at(
         &builder->comps, i);
     store->cg[i] = crow->g;
     store->cf[i] = crow->f;
@@ -1220,7 +1224,7 @@ static cat89_status store_build(const cat89_finite_builder *builder,
     struct cat89_finite_store *store;
     cat89_status st;
 
-    store = cat89_priv_alloc(&builder->allocator, sizeof(*store));
+    store = cat89_extension_alloc(&builder->allocator, sizeof(*store));
     if (store == NULL)
     {
         return CAT89_NOMEM;

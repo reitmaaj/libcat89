@@ -1,6 +1,8 @@
 /* cat89_shape.c - small reusable finite diagram shape categories. */
 
-#include "cat89_priv.h"
+#include <cat89/extension.h>
+#include <limits.h>
+#include <string.h>
 #include <cat89/finite.h>
 #include <cat89/shape.h>
 

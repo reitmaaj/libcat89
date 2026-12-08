@@ -56,3 +56,13 @@ existing internal implementation supplies these operations; there is no
 duplicate allocator or private-header dependency. Free and thin backends
 now use explicit private backend tokens. Thin backend helper operations
 reject foreign categories and foreign objects before interpreting payloads.
+
+## Finite reference model and exhaustive search
+
+The finite-table model, concrete finite diagram shapes and standard
+universal-object discovery now reside in separate bundled extensions.
+The existing finder and shape APIs remain unchanged. The dependency
+chain is findlim -> shape -> finite, with findlim also using the generic
+foundation's limit and colimit witness constructors. Generic terminal
+and initial object search remains in the foundation. The finite backend
+retains its test-only malformed-table hooks in an extension-local header.

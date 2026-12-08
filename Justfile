@@ -89,7 +89,7 @@ lint:
 	    shellcheck -s sh "$f" || exit 1; \
 	    shellcheck -s bash "$f" || exit 1; \
 	done
-	@for f in $(sh scripts/source-files standard) src/*.h include/cat89.h include/cat89/*.h test/*.c test/unit/*.c test/fixtures/*.c test/*.h; do \
+	@for f in $(sh scripts/source-files standard) src/*.h extensions/finite/src/*.h include/cat89.h include/cat89/*.h test/*.c test/unit/*.c test/fixtures/*.c test/*.h; do \
 	    [ -e "$f" ] || continue; \
 	    clang-format --dry-run --Werror "$f" || { echo "needs formatting: $f"; exit 1; }; \
 	done
@@ -101,7 +101,7 @@ arch: build
 
 # Rewrite sources to canonical formatting.
 format:
-	@for f in $(sh scripts/source-files standard) src/*.h include/cat89.h include/cat89/*.h test/*.c test/unit/*.c test/fixtures/*.c test/*.h; do \
+	@for f in $(sh scripts/source-files standard) src/*.h extensions/finite/src/*.h include/cat89.h include/cat89/*.h test/*.c test/unit/*.c test/fixtures/*.c test/*.h; do \
 	    [ -e "$f" ] || continue; \
 	    clang-format -i "$f"; \
 	done

@@ -18,7 +18,9 @@
  * per-element loops delegate to early-return step workers so no effectful call
  * sits inside a nested block, and every nested block holds at most one glue. */
 
-#include "cat89_priv.h"
+#include <cat89/extension.h>
+#include <limits.h>
+#include <string.h>
 #include <cat89/cocone.h>
 #include <cat89/colimit.h>
 #include <cat89/cone.h>
@@ -240,7 +242,7 @@ static void dmap_destroy(void *ctx)
 {
     struct dctx *dx = ctx;
 
-    cat89_priv_free(&dx->allocator, dx);
+    cat89_extension_free(&dx->allocator, dx);
 }
 
 static const cat89_functor_ops d_ops = {dmap_obj, NULL, dmap_destroy};
@@ -257,11 +259,11 @@ static void census_free(struct census *cs)
     }
     if (cs->mors != NULL)
     {
-        cat89_priv_free(&cs->allocator, cs->mors);
+        cat89_extension_free(&cs->allocator, cs->mors);
     }
     if (cs->objs != NULL)
     {
-        cat89_priv_free(&cs->allocator, (void *)cs->objs);
+        cat89_extension_free(&cs->allocator, (void *)cs->objs);
     }
     cs->objs = NULL;
     cs->mors = NULL;
@@ -270,7 +272,7 @@ static void census_free(struct census *cs)
 }
 
 static cat89_status census_objs_step(cat89_enum *en, cat89_obj_iter *it,
-                                     cat89_priv_vec *vec,
+                                     cat89_extension_vec *vec,
                                      const cat89_allocator *alloc,
                                      int *out_done)
 {
@@ -287,25 +289,25 @@ static cat89_status census_objs_step(cat89_enum *en, cat89_obj_iter *it,
     {
         return CAT89_OK;
     }
-    st = cat89_priv_vec_push(vec, alloc, &obj);
+    st = cat89_extension_vec_push(vec, alloc, &obj);
     return st;
 }
 
 static void census_objs_abort(cat89_enum *en, cat89_obj_iter *it,
-                              cat89_priv_vec *vec, const cat89_allocator *alloc)
+                              cat89_extension_vec *vec, const cat89_allocator *alloc)
 {
     cat89_obj_iter_close(en, it);
-    cat89_priv_vec_free(vec, alloc);
+    cat89_extension_vec_free(vec, alloc);
 }
 
 static cat89_status census_objs(cat89_enum *en, struct census *cs)
 {
     cat89_obj_iter *it;
-    cat89_priv_vec vec;
+    cat89_extension_vec vec;
     int done;
     cat89_status st;
 
-    cat89_priv_vec_init(&vec, sizeof(const cat89_obj *));
+    cat89_extension_vec_init(&vec, sizeof(const cat89_obj *));
     it = NULL;
     st = cat89_obj_iter_open(en, &it);
     if (st != CAT89_OK)
@@ -328,16 +330,16 @@ static cat89_status census_objs(cat89_enum *en, struct census *cs)
     return CAT89_OK;
 }
 
-static void census_mor_row_free(cat89_category *cat, cat89_priv_vec *vec,
+static void census_mor_row_free(cat89_category *cat, cat89_extension_vec *vec,
                                 size_t i)
 {
     const struct fmor *row;
 
-    row = (const struct fmor *)cat89_priv_vec_at(vec, i);
+    row = (const struct fmor *)cat89_extension_vec_at(vec, i);
     cat89_mor_release(cat, row->mor);
 }
 
-static void census_mors_vec_free(cat89_category *cat, cat89_priv_vec *vec,
+static void census_mors_vec_free(cat89_category *cat, cat89_extension_vec *vec,
                                  const cat89_allocator *allocator)
 {
     size_t i;
@@ -346,11 +348,11 @@ static void census_mors_vec_free(cat89_category *cat, cat89_priv_vec *vec,
     {
         census_mor_row_free(cat, vec, i);
     }
-    cat89_priv_vec_free(vec, allocator);
+    cat89_extension_vec_free(vec, allocator);
 }
 
 static cat89_status census_mors_step(cat89_category *cat, cat89_enum *en,
-                                     cat89_mor_iter *it, cat89_priv_vec *vec,
+                                     cat89_mor_iter *it, cat89_extension_vec *vec,
                                      const cat89_allocator *alloc,
                                      int *out_done)
 {
@@ -378,7 +380,7 @@ static cat89_status census_mors_step(cat89_category *cat, cat89_enum *en,
     }
     if (st == CAT89_OK)
     {
-        st = cat89_priv_vec_push(vec, alloc, &row);
+        st = cat89_extension_vec_push(vec, alloc, &row);
     }
     if (st != CAT89_OK)
     {
@@ -389,7 +391,7 @@ static cat89_status census_mors_step(cat89_category *cat, cat89_enum *en,
 }
 
 static void census_mors_abort(cat89_category *cat, cat89_enum *en,
-                              cat89_mor_iter *it, cat89_priv_vec *vec,
+                              cat89_mor_iter *it, cat89_extension_vec *vec,
                               const cat89_allocator *alloc)
 {
     cat89_mor_iter_close(en, it);
@@ -400,11 +402,11 @@ static cat89_status census_mors(cat89_category *cat, cat89_enum *en,
                                 struct census *cs)
 {
     cat89_mor_iter *it;
-    cat89_priv_vec vec;
+    cat89_extension_vec vec;
     int done;
     cat89_status st;
 
-    cat89_priv_vec_init(&vec, sizeof(struct fmor));
+    cat89_extension_vec_init(&vec, sizeof(struct fmor));
     it = NULL;
     st = cat89_mor_iter_open(en, &it);
     if (st != CAT89_OK)
@@ -480,7 +482,7 @@ static void indices_free(const cat89_allocator *alloc, unsigned long *arr)
 {
     if (arr != NULL)
     {
-        cat89_priv_free(alloc, arr);
+        cat89_extension_free(alloc, arr);
     }
 }
 
@@ -493,7 +495,7 @@ static void rel_arrays(const cat89_allocator *alloc, unsigned long *a,
 
 static cat89_status gather_one(const struct census *cs, const cat89_obj *x,
                                const cat89_obj *y, unsigned long i,
-                               cat89_priv_vec *vec)
+                               cat89_extension_vec *vec)
 {
     unsigned long idx;
     cat89_status st;
@@ -507,24 +509,24 @@ static cat89_status gather_one(const struct census *cs, const cat89_obj *x,
         return CAT89_OK;
     }
     idx = i;
-    st = cat89_priv_vec_push(vec, &cs->allocator, &idx);
+    st = cat89_extension_vec_push(vec, &cs->allocator, &idx);
     return st;
 }
 
-static void gather_abort(cat89_priv_vec *vec, const cat89_allocator *alloc)
+static void gather_abort(cat89_extension_vec *vec, const cat89_allocator *alloc)
 {
-    cat89_priv_vec_free(vec, alloc);
+    cat89_extension_vec_free(vec, alloc);
 }
 
 static cat89_status gather_indices(const struct census *cs, const cat89_obj *x,
                                    const cat89_obj *y, unsigned long **out_arr,
                                    unsigned long *out_n)
 {
-    cat89_priv_vec vec;
+    cat89_extension_vec vec;
     unsigned long i;
     cat89_status st;
 
-    cat89_priv_vec_init(&vec, sizeof(unsigned long));
+    cat89_extension_vec_init(&vec, sizeof(unsigned long));
     *out_arr = NULL;
     *out_n = 0;
     for (i = 0; i < cs->n_mor; i = i + 1)
@@ -868,7 +870,7 @@ static void pres_free(void *ctx)
     cat89_eq_release(rx->eq);
     rel1(rx->category, rx->pa);
     rel1(rx->category, rx->pb);
-    cat89_priv_free(&rx->allocator, rx);
+    cat89_extension_free(&rx->allocator, rx);
 }
 
 static cat89_mor *leg_mor(struct pres *rx, const cat89_obj *shape_obj)
@@ -1353,7 +1355,7 @@ cat89_status cat89_find_binary_product(cat89_category *category,
         build_release(NULL, shape, shapenum, NULL, NULL, NULL, &cs);
         return st;
     }
-    dx = cat89_priv_alloc(alloc, sizeof(*dx));
+    dx = cat89_extension_alloc(alloc, sizeof(*dx));
     if (dx == NULL)
     {
         build_release(NULL, shape, shapenum, NULL, NULL, NULL, &cs);
@@ -1376,7 +1378,7 @@ cat89_status cat89_find_binary_product(cat89_category *category,
     shapenum = NULL;
     dx = NULL;
 
-    rx = cat89_priv_alloc(alloc, sizeof(*rx));
+    rx = cat89_extension_alloc(alloc, sizeof(*rx));
     if (rx == NULL)
     {
         build_release(NULL, NULL, NULL, NULL, diagram, NULL, &cs);
@@ -2125,7 +2127,7 @@ cat89_status cat89_find_binary_coproduct(cat89_category *category,
         col_build_release(NULL, shape, shapenum, NULL, NULL, NULL, &cs);
         return st;
     }
-    dx = cat89_priv_alloc(alloc, sizeof(*dx));
+    dx = cat89_extension_alloc(alloc, sizeof(*dx));
     if (dx == NULL)
     {
         col_build_release(NULL, shape, shapenum, NULL, NULL, NULL, &cs);
@@ -2148,7 +2150,7 @@ cat89_status cat89_find_binary_coproduct(cat89_category *category,
     shapenum = NULL;
     dx = NULL;
 
-    rx = cat89_priv_alloc(alloc, sizeof(*rx));
+    rx = cat89_extension_alloc(alloc, sizeof(*rx));
     if (rx == NULL)
     {
         col_build_release(NULL, NULL, NULL, NULL, diagram, NULL, &cs);
@@ -2323,7 +2325,7 @@ static cat89_status eqz_count(const struct census *cs, cat89_eq *eq,
 static cat89_status eqz_gather_one(const struct census *cs, cat89_eq *eq,
                                    cat89_mor *f, cat89_mor *g,
                                    const cat89_obj *w, const cat89_obj *x,
-                                   unsigned long i, cat89_priv_vec *vec)
+                                   unsigned long i, cat89_extension_vec *vec)
 {
     unsigned long idx;
     int eqv;
@@ -2343,7 +2345,7 @@ static cat89_status eqz_gather_one(const struct census *cs, cat89_eq *eq,
         return CAT89_OK;
     }
     idx = i;
-    st = cat89_priv_vec_push(vec, &cs->allocator, &idx);
+    st = cat89_extension_vec_push(vec, &cs->allocator, &idx);
     return st;
 }
 
@@ -2352,11 +2354,11 @@ static cat89_status eqz_gather(const struct census *cs, cat89_eq *eq,
                                cat89_mor *f, cat89_mor *g,
                                unsigned long **out_arr, unsigned long *out_n)
 {
-    cat89_priv_vec vec;
+    cat89_extension_vec vec;
     unsigned long i;
     cat89_status st;
 
-    cat89_priv_vec_init(&vec, sizeof(unsigned long));
+    cat89_extension_vec_init(&vec, sizeof(unsigned long));
     *out_arr = NULL;
     *out_n = 0;
     for (i = 0; i < cs->n_mor; i = i + 1)
@@ -2879,7 +2881,7 @@ build_equalizer_limit(cat89_category *cat, cat89_enum *enumeration,
         eqz_abort(cat, NULL, shape, shapenum, NULL, NULL, NULL, &cs, yl);
         return st;
     }
-    dx = cat89_priv_alloc(actual, sizeof(*dx));
+    dx = cat89_extension_alloc(actual, sizeof(*dx));
     if (dx == NULL)
     {
         eqz_abort(cat, NULL, shape, shapenum, NULL, NULL, NULL, &cs, yl);
@@ -2906,7 +2908,7 @@ build_equalizer_limit(cat89_category *cat, cat89_enum *enumeration,
     shape = NULL;
     shapenum = NULL;
     dx = NULL;
-    rx = cat89_priv_alloc(actual, sizeof(*rx));
+    rx = cat89_extension_alloc(actual, sizeof(*rx));
     if (rx == NULL)
     {
         eqz_abort(cat, NULL, NULL, NULL, NULL, diagram, NULL, &cs, yl);
@@ -3148,7 +3150,7 @@ static cat89_status coeq_count(const struct census *cs, cat89_eq *eq,
 static cat89_status coeq_gather_one(const struct census *cs, cat89_eq *eq,
                                     cat89_mor *f, cat89_mor *g,
                                     const cat89_obj *y, const cat89_obj *w,
-                                    unsigned long i, cat89_priv_vec *vec)
+                                    unsigned long i, cat89_extension_vec *vec)
 {
     unsigned long idx;
     int eqv;
@@ -3168,7 +3170,7 @@ static cat89_status coeq_gather_one(const struct census *cs, cat89_eq *eq,
         return CAT89_OK;
     }
     idx = i;
-    st = cat89_priv_vec_push(vec, &cs->allocator, &idx);
+    st = cat89_extension_vec_push(vec, &cs->allocator, &idx);
     return st;
 }
 
@@ -3177,11 +3179,11 @@ static cat89_status coeq_gather(const struct census *cs, cat89_eq *eq,
                                 cat89_mor *f, cat89_mor *g,
                                 unsigned long **out_arr, unsigned long *out_n)
 {
-    cat89_priv_vec vec;
+    cat89_extension_vec vec;
     unsigned long i;
     cat89_status st;
 
-    cat89_priv_vec_init(&vec, sizeof(unsigned long));
+    cat89_extension_vec_init(&vec, sizeof(unsigned long));
     *out_arr = NULL;
     *out_n = 0;
     for (i = 0; i < cs->n_mor; i = i + 1)
@@ -3699,7 +3701,7 @@ static cat89_status build_coequalizer_colimit(
         coeq_abort(cat, NULL, shape, shapenum, NULL, NULL, NULL, &cs, xleg);
         return st;
     }
-    dx = cat89_priv_alloc(actual, sizeof(*dx));
+    dx = cat89_extension_alloc(actual, sizeof(*dx));
     if (dx == NULL)
     {
         coeq_abort(cat, NULL, shape, shapenum, NULL, NULL, NULL, &cs, xleg);
@@ -3732,7 +3734,7 @@ static cat89_status build_coequalizer_colimit(
     shape = NULL;
     shapenum = NULL;
     dx = NULL;
-    rx = cat89_priv_alloc(actual, sizeof(*rx));
+    rx = cat89_extension_alloc(actual, sizeof(*rx));
     if (rx == NULL)
     {
         coeq_abort(cat, NULL, NULL, NULL, NULL, diagram, NULL, &cs, xleg);
@@ -3936,7 +3938,7 @@ static void dmap3_destroy(void *ctx)
 {
     struct dctx3 *dx = ctx;
 
-    cat89_priv_free(&dx->allocator, dx);
+    cat89_extension_free(&dx->allocator, dx);
 }
 
 static const cat89_functor_ops d3_ops = {dmap3_obj, NULL, dmap3_destroy};
@@ -3952,7 +3954,7 @@ static void p3_free(void *ctx)
     {
         rel1(rx->category, rx->leg[i]);
     }
-    cat89_priv_free(&rx->allocator, rx);
+    cat89_extension_free(&rx->allocator, rx);
 }
 
 static unsigned long find_ptp3(const struct p3 *rx, const cat89_obj *obj)
@@ -4583,7 +4585,7 @@ build_pullback_limit(cat89_category *cat, cat89_enum *enumeration, cat89_eq *eq,
         p3_build_release(NULL, shape, shapenum, NULL, NULL, NULL, &cs, lz);
         return st;
     }
-    dx = cat89_priv_alloc(actual, sizeof(*dx));
+    dx = cat89_extension_alloc(actual, sizeof(*dx));
     if (dx == NULL)
     {
         p3_build_release(NULL, shape, shapenum, NULL, NULL, NULL, &cs, lz);
@@ -4607,7 +4609,7 @@ build_pullback_limit(cat89_category *cat, cat89_enum *enumeration, cat89_eq *eq,
     shape = NULL;
     shapenum = NULL;
     dx = NULL;
-    rx = cat89_priv_alloc(actual, sizeof(*rx));
+    rx = cat89_extension_alloc(actual, sizeof(*rx));
     if (rx == NULL)
     {
         p3_build_release(NULL, NULL, NULL, NULL, diagram, NULL, &cs, lz);
@@ -5540,7 +5542,7 @@ cat89_find_pushout(cat89_category *category, cat89_enum *enumeration,
         p3_col_release(NULL, shape, shapenum, NULL, NULL, NULL, &cs, l0);
         return st;
     }
-    dx = cat89_priv_alloc(actual, sizeof(*dx));
+    dx = cat89_extension_alloc(actual, sizeof(*dx));
     if (dx == NULL)
     {
         p3_col_release(NULL, shape, shapenum, NULL, NULL, NULL, &cs, l0);
@@ -5564,7 +5566,7 @@ cat89_find_pushout(cat89_category *category, cat89_enum *enumeration,
     shape = NULL;
     shapenum = NULL;
     dx = NULL;
-    rx = cat89_priv_alloc(actual, sizeof(*rx));
+    rx = cat89_extension_alloc(actual, sizeof(*rx));
     if (rx == NULL)
     {
         p3_col_release(NULL, NULL, NULL, NULL, diagram, NULL, &cs, l0);

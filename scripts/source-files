@@ -9,7 +9,7 @@ case "${1:-standard}" in
         done
         ;;
     standard)
-        for file in src/*.c extensions/fixpoint/src/*.c extensions/free/src/*.c extensions/thin/src/*.c; do
+        for file in src/*.c extensions/finite/src/*.c extensions/shape/src/*.c extensions/findlim/src/*.c extensions/fixpoint/src/*.c extensions/free/src/*.c extensions/thin/src/*.c; do
             [ -f "$file" ] || exit 1
             printf '%s\n' "$file"
         done
