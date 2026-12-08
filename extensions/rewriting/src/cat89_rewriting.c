@@ -550,3 +550,124 @@ cat89_status cat89_rewriting_dpo(cat89_category *category,
     *out = r;
     return CAT89_OK;
 }
+
+static cat89_status check_dangling(const struct rewrite *w)
+{
+    size_t i;
+    size_t j;
+    size_t target;
+    cat89_presentation_edge e;
+    const struct sort *a;
+    const struct sort *b;
+    cat89_status s;
+    for (i = 0; i < cat89_presentation_edge_count(w->schema); ++i)
+    {
+        s = cat89_presentation_edge_at(w->schema, i, &e);
+        if (s != CAT89_OK)
+        {
+            return s;
+        }
+        a = &w->sorts[e.source];
+        b = &w->sorts[e.target];
+        for (j = 0; j < a->d; ++j)
+        {
+            s = cat89_acset_apply(w->category, w->g, i, a->d_to_g[j],
+                &target);
+            if (s != CAT89_OK)
+            {
+                return s;
+            }
+            if (b->g_to_d[target] == ABSENT)
+            {
+                return CAT89_NOT_FOUND;
+            }
+        }
+    }
+    return CAT89_OK;
+}
+
+static cat89_status candidate_prepare(struct rewrite *w, cat89_category *c,
+    const cat89_rewriting_candidate *candidate, const cat89_allocator *a)
+{
+    cat89_status s;
+    if (!candidate || (a && (!a->alloc || !a->realloc || !a->free)))
+    {
+        return CAT89_INVALID;
+    }
+    w->category = c;
+    w->schema = cat89_acset_schema(c);
+    w->allocator = a;
+    w->left = candidate->left;
+    w->right = candidate->right;
+    w->match = candidate->match;
+    if (!w->schema)
+    {
+        return CAT89_INVALID;
+    }
+    s = prepare(w);
+    return s == CAT89_OK ? check_dangling(w) : s;
+}
+
+cat89_status cat89_rewriting_check(cat89_category *c,
+    const cat89_rewriting_candidate *candidate, const cat89_allocator *a)
+{
+    struct rewrite w = {0};
+    cat89_status s = candidate_prepare(&w, c, candidate, a);
+    free_sorts(&w);
+    return s;
+}
+
+static int independent(const struct rewrite *a, const struct rewrite *b)
+{
+    size_t i;
+    size_t j;
+    const struct sort *x;
+    const struct sort *y;
+    for (i = 0; i < a->count; ++i)
+    {
+        x = &a->sorts[i];
+        y = &b->sorts[i];
+        for (j = 0; j < x->g; ++j)
+        {
+            if ((x->g_to_d[j] == ABSENT && y->match_inverse[j] != ABSENT) ||
+                (y->g_to_d[j] == ABSENT && x->match_inverse[j] != ABSENT))
+            {
+                return 0;
+            }
+        }
+    }
+    return 1;
+}
+
+cat89_status cat89_rewriting_parallel_independent(cat89_category *c,
+    const cat89_rewriting_candidate *a, const cat89_rewriting_candidate *b,
+    const cat89_allocator *allocator, int *out)
+{
+    struct rewrite x = {0};
+    struct rewrite y = {0};
+    cat89_status s;
+    if (!out)
+    {
+        return CAT89_INVALID;
+    }
+    *out = 0;
+    s = candidate_prepare(&x, c, a, allocator);
+    if (s == CAT89_OK)
+    {
+        s = candidate_prepare(&y, c, b, allocator);
+    }
+    if (s == CAT89_OK)
+    {
+        if (!cat89_obj_same(c, x.g, y.g))
+        {
+            s = CAT89_DOMAIN;
+        }
+        else
+        {
+            *out = independent(&x, &y);
+        }
+    }
+    free_sorts(&x);
+    free_sorts(&y);
+    return s;
+}

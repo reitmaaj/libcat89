@@ -275,10 +275,12 @@ verify-extension:
 
 # Optional LP/MILP differential tests (independent of Z3).
 test-highs:
-	just build-selected "polyrel networkopt solver_highs"
+	just build-selected "polyrel networkopt rewrite_opt solver_highs"
 	{{CC}} {{STRICT}} -DCAT89_TEST_HIGHS -Iinclude -Itest -o build/selected/test_optimization test/unit/test_optimization.c build/selected/libcat89.a {{HIGHS_LIBS}}
 	./build/selected/test_optimization
 	{{CC}} {{STRICT}} -DCAT89_TEST_HIGHS -Iinclude -Itest -o build/selected/test_networkopt test/unit/test_networkopt.c build/selected/libcat89.a {{HIGHS_LIBS}}
 	./build/selected/test_networkopt
 	{{CC}} {{STRICT}} -DCAT89_TEST_HIGHS -Iinclude -Itest -o build/selected/test_polyrel test/unit/test_polyrel.c build/selected/libcat89.a {{HIGHS_LIBS}}
 	./build/selected/test_polyrel
+	{{CC}} {{STRICT}} -DCAT89_TEST_HIGHS -Iinclude -Itest -o build/selected/test_rewrite_opt test/unit/test_rewrite_opt.c build/selected/libcat89.a {{HIGHS_LIBS}}
+	./build/selected/test_rewrite_opt

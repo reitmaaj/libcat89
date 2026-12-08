@@ -25,8 +25,7 @@ header or library is required by standard builds. It rejects unsupported
 coefficient ranges rather than permitting silent solver truncation.
 The adapter deliberately uses a conservative INT_MAX dimension limit.
 The provider reports numerical outcomes and independently checked primal
-witnesses; duals, certificates, termination details, warm starts, standalone matrix categories and rewrite
-formulation helpers remain future increments.
+witnesses; duals, certificates, termination details, warm starts, standalone matrix categories and batch rewrite application remain future increments.
 
 Build and test:
 - just test
@@ -63,3 +62,14 @@ projection leaves intermediate variables hidden. Sparse affine graphs
 represent y = Ax + b; linear graphs use zero offsets. Membership fixes
 boundary coordinates and produces a solver-independent feasibility model.
 No quantifier elimination or exact numerical relation equality is claimed.
+
+## Optimal rewrite admission
+
+rewriting exposes nonconstructive admissibility and parallel independence
+checks for monic DPO candidates on a shared ACSet host. Two matches conflict
+when either deletes an element used by the other. rewrite_opt lowers
+all such pairwise conflicts to binary inequalities x_i + x_j <= 1,
+with weighted objective and optional extra resource rows. This selects
+parallel-independent candidates, but does not execute a concurrent batch.
+The initial checker recomputes footprints for pairs; indexed conflict
+construction and residual match transport remain optimizations/follow-ups.
