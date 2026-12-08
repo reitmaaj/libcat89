@@ -244,3 +244,17 @@ optimization and openopt are standard solver-independent extensions for
 sparse LP/MILP model construction, validated primal witnesses and gluing
 models along shared variable ports. solver_highs is an optional C API
 adapter, independent of Z3. See spec/0010-optimization.md and just test-highs.
+
+Graph search (optional Boost.Graph provider)
+------------------------------------------
+The standard graph extension provides portable graph views, CSR snapshots,
+FinSet/ACSet adapters, filtering, reversal and typed search results.
+Install Boost headers and a C++17 compiler for the optional provider:
+
+    just build-selected "graph_boost"
+    just test-graph
+    WITH_BOOST=1 sh scripts/verify-extension.sh
+
+The default standard build still uses strict C89 only. When linking the
+Boost provider from C, compile clients with CC and link with CXX; no Boost
+binary library is required. See include/cat89/graph.h and graph_boost.h.

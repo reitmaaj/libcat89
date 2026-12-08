@@ -36,11 +36,14 @@ for file in src/*.c; do
     printf '%s\n' "$file"
 done
 for name in $names; do
-    for file in extensions/"$name"/src/*.c; do
-        [ -f "$file" ] || {
-            printf '%s\n' "extension $name has no source files" >&2
-            exit 1
-        }
+    found=0
+    for file in extensions/"$name"/src/*.c extensions/"$name"/src/*.cpp; do
+        [ -f "$file" ] || continue
+        found=1
         printf '%s\n' "$file"
     done
+    if [ "$found" -eq 0 ]; then
+        printf '%s\n' "extension $name has no source files" >&2
+        exit 1
+    fi
 done

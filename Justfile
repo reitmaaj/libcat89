@@ -1,4 +1,7 @@
 CC := env_var_or_default("CC", "cc")
+CXX := env_var_or_default("CXX", "c++")
+BOOST_CXXFLAGS := env_var_or_default("BOOST_CXXFLAGS", "")
+CXXSTRICT := "-std=c++17 -pedantic-errors -Wall -Wextra -Werror"
 Z3_CFLAGS := env_var_or_default("Z3_CFLAGS", "")
 Z3_LIBS := env_var_or_default("Z3_LIBS", "-lz3")
 HIGHS_CFLAGS := env_var_or_default("HIGHS_CFLAGS", "-isystem /usr/include/highs")
@@ -238,9 +241,12 @@ build-profile profile extensions="":
 	    sources=$(sh scripts/source-files {{quote(profile)}}) || exit 1; \
 	fi; \
 	for f in $sources; do \
-	    name=$(basename "$f" .c); \
-	    case "$f" in extensions/solver_z3/*) extra="{{Z3_CFLAGS}}" ;; extensions/solver_highs/*) extra="{{HIGHS_CFLAGS}}" ;; *) extra="" ;; esac; \
-	    {{CC}} {{STRICT}} $extra -Iinclude -Isrc -c "$f" -o "build/{{profile}}/$name.o" || exit 1; \
+	    name=$(basename "$f"); name=${name%.*}; \
+	    case "$f" in \
+	        *.cpp) {{CXX}} {{CXXSTRICT}} {{BOOST_CXXFLAGS}} -Iinclude -c "$f" -o "build/{{profile}}/$name.o" || exit 1 ;; \
+	        *) case "$f" in extensions/solver_z3/*) extra="{{Z3_CFLAGS}}" ;; extensions/solver_highs/*) extra="{{HIGHS_CFLAGS}}" ;; *) extra="" ;; esac; \
+	           {{CC}} {{STRICT}} $extra -Iinclude -Isrc -c "$f" -o "build/{{profile}}/$name.o" || exit 1 ;; \
+	    esac; \
 	done
 	ar rcs build/{{profile}}/libcat89.a build/{{profile}}/*.o
 
@@ -254,7 +260,12 @@ test-selected extensions:
 	just build-selected {{quote(extensions)}}
 	@libs=""; if [ -f build/selected/cat89_solver_z3.o ]; then libs="{{Z3_LIBS}}"; fi; \
 	if [ -f build/selected/cat89_solver_highs.o ]; then libs="$libs {{HIGHS_LIBS}}"; fi; \
-	{{CC}} {{STRICT}} -Iinclude -Itest -o build/selected/test_extension test/unit/test_extension.c build/selected/*.o $libs
+	if [ -f build/selected/cat89_graph_boost.o ]; then \
+	    {{CC}} {{STRICT}} -Iinclude -Itest -c test/unit/test_extension.c -o build/selected/test_extension.tmp || exit 1; \
+	    {{CXX}} -o build/selected/test_extension build/selected/test_extension.tmp build/selected/*.o $libs || exit 1; \
+	else \
+	    {{CC}} {{STRICT}} -Iinclude -Itest -o build/selected/test_extension test/unit/test_extension.c build/selected/*.o $libs || exit 1; \
+	fi
 	./build/selected/test_extension
 
 extension-layout:
@@ -280,3 +291,11 @@ test-highs:
 	./build/selected/test_optimization
 	{{CC}} {{STRICT}} -DCAT89_TEST_HIGHS -Iinclude -Itest -o build/selected/test_networkopt test/unit/test_networkopt.c build/selected/libcat89.a {{HIGHS_LIBS}}
 	./build/selected/test_networkopt
+
+# Optional Boost.Graph tests. Compile the public client as strict C89;
+# link with the C++ driver only when the optional backend is selected.
+test-graph:
+	just build-selected "graph_boost"
+	{{CC}} {{STRICT}} -DCAT89_TEST_BOOST -Iinclude -Itest -c test/unit/test_graph.c -o build/selected/test_graph.tmp
+	{{CXX}} -o build/selected/test_graph build/selected/test_graph.tmp build/selected/libcat89.a
+	./build/selected/test_graph

@@ -26,3 +26,5 @@ optimization        standard
 openopt             standard    optimization
 solver_highs        optional    optimization
 networkopt          standard    optimization
+graph               standard    finset acset
+graph_boost         optional    graph

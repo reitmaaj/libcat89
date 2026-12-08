@@ -5,12 +5,15 @@ set -eu
 # WITH_Z3=1 SANITIZE=1 sh scripts/verify-extension.sh
 cd "$(dirname "$0")/.."
 cc=${CC:-cc}
+cxx=${CXX:-c++}
 ar=${AR:-ar}
+cxxflags="-std=c++17 -pedantic-errors -Wall -Wextra -Werror"
 std=${CSTD:-c89}
 flags="-std=$std -pedantic-errors -Wall -Wextra -Werror -Wconversion -Wsign-conversion -Wstrict-prototypes -Wmissing-prototypes -Wold-style-definition -Wundef -Wshadow -Wformat=2 -Wno-long-long"
 case "${SANITIZE:-0}" in
     0) ;;
     1) flags="$flags -fsanitize=address,undefined -fno-omit-frame-pointer -g"
+       cxxflags="$cxxflags -fsanitize=address,undefined -fno-omit-frame-pointer -g"
        ASAN_OPTIONS=${ASAN_OPTIONS:-detect_leaks=1}
        export ASAN_OPTIONS ;;
     *) exit 2 ;;
@@ -34,7 +37,14 @@ build() {
     rm -f "$dir"/*.o "$dir/libcat89.a"
     sources=$(sh scripts/source-files "$profile" "$@")
     for f in $sources; do
-        name=$(basename "$f" .c)
+        name=$(basename "$f")
+        name=${name%.*}
+        case "$f" in
+            *.cpp)
+                # shellcheck disable=SC2086
+                "$cxx" $cxxflags ${CXXFLAGS:-} ${BOOST_CXXFLAGS:-} -Iinclude -c "$f" -o "$dir/$name.o"
+                continue ;;
+        esac
         case "$f" in
             extensions/solver_z3/*) extra=${Z3_CFLAGS:-} ;;
             extensions/solver_highs/*) extra=${HIGHS_CFLAGS:--isystem /usr/include/highs} ;;
@@ -93,5 +103,14 @@ if [ "${WITH_HIGHS:-0}" = 1 ]; then
     # shellcheck disable=SC2086
     link -DCAT89_TEST_HIGHS -Iinclude -Itest test/unit/test_networkopt.c "$dir/libcat89.a" ${HIGHS_LIBS:--lhighs} -o "$dir/test_networkopt"
     "$dir/test_networkopt"
+fi
+if [ "${WITH_BOOST:-0}" = 1 ]; then
+    build selected graph_boost
+    dir="$out/selected"
+    printf 'VERIFY Boost.Graph\n'
+    compile -DCAT89_TEST_BOOST -Iinclude -Itest -c test/unit/test_graph.c -o "$dir/test_graph.tmp"
+    # shellcheck disable=SC2086
+    "$cxx" $cxxflags ${CXXFLAGS:-} "$dir/test_graph.tmp" "$dir/libcat89.a" ${LDFLAGS:-} -o "$dir/test_graph"
+    "$dir/test_graph"
 fi
 printf 'Extension verification completed: compiler=%s standard=%s\n' "$cc" "$std"
