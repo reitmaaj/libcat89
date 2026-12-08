@@ -38,3 +38,6 @@ game_search_native  standard    game_search
 game_search_openspiel optional   game_search
 ordinal_query       standard
 game_program        standard    game finset_expr
+
+graph               standard    finset acset
+graph_boost         optional    graph
