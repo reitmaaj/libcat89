@@ -275,7 +275,7 @@ verify-extension:
 
 # Optional LP/MILP differential tests (independent of Z3).
 test-highs:
-	just build-selected "polyrel networkopt rewrite_opt solver_highs"
+	just build-selected "polyrel networkopt rewrite_opt lexopt solver_highs"
 	{{CC}} {{STRICT}} -DCAT89_TEST_HIGHS -Iinclude -Itest -o build/selected/test_optimization test/unit/test_optimization.c build/selected/libcat89.a {{HIGHS_LIBS}}
 	./build/selected/test_optimization
 	{{CC}} {{STRICT}} -DCAT89_TEST_HIGHS -Iinclude -Itest -o build/selected/test_networkopt test/unit/test_networkopt.c build/selected/libcat89.a {{HIGHS_LIBS}}
@@ -284,3 +284,12 @@ test-highs:
 	./build/selected/test_polyrel
 	{{CC}} {{STRICT}} -DCAT89_TEST_HIGHS -Iinclude -Itest -o build/selected/test_rewrite_opt test/unit/test_rewrite_opt.c build/selected/libcat89.a {{HIGHS_LIBS}}
 	./build/selected/test_rewrite_opt
+	{{CC}} {{STRICT}} -DCAT89_TEST_HIGHS -Iinclude -Itest -o build/selected/test_opt_properties test/unit/test_opt_properties.c build/selected/libcat89.a {{HIGHS_LIBS}}
+	./build/selected/test_opt_properties
+	{{CC}} {{STRICT}} -DCAT89_TEST_HIGHS -Iinclude -Itest -o build/selected/test_lexopt test/unit/test_lexopt.c build/selected/libcat89.a {{HIGHS_LIBS}}
+	./build/selected/test_lexopt
+
+# Comparative correctness/performance benchmark; no HiGHS required.
+bench-rewrite-conflicts: build
+	{{CC}} {{STRICT}} -Iinclude bench/rewrite_opt/benchmark.c build/libcat89.a -o build/bench-rewrite-conflicts
+	./build/bench-rewrite-conflicts

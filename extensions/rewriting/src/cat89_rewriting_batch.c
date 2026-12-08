@@ -19,42 +19,12 @@ static cat89_status array(const cat89_allocator *a, size_t n,
     return *out ? CAT89_OK : CAT89_NOMEM;
 }
 
-static cat89_status check_batch(cat89_category *c, const cat89_obj *host,
-    size_t n, const cat89_rewriting_candidate *candidate,
-    const cat89_allocator *a)
+static cat89_status reject_conflict(void *ctx, size_t i, size_t j)
 {
-    size_t i;
-    size_t j;
-    const cat89_obj *g;
-    cat89_status s;
-    int independent;
-    for (i = 0; i < n; ++i)
-    {
-        s = cat89_rewriting_check(c, &candidate[i], a);
-        if (s != CAT89_OK)
-        {
-            return s;
-        }
-        s = cat89_cod(c, candidate[i].match, &g);
-        if (s != CAT89_OK)
-        {
-            return s;
-        }
-        if (!cat89_obj_same(c, g, host))
-        {
-            return CAT89_DOMAIN;
-        }
-        for (j = 0; j < i; ++j)
-        {
-            s = cat89_rewriting_parallel_independent(c, &candidate[i],
-                &candidate[j], a, &independent);
-            if (s != CAT89_OK || !independent)
-            {
-                return s == CAT89_OK ? CAT89_DOMAIN : s;
-            }
-        }
-    }
-    return CAT89_OK;
+    (void)ctx;
+    (void)i;
+    (void)j;
+    return CAT89_DOMAIN;
 }
 
 /* Index each surviving host element by its image in the result. */
@@ -251,7 +221,8 @@ cat89_status cat89_rewriting_batch(cat89_category *c, const cat89_obj *host,
         *out = host;
         return CAT89_OK;
     }
-    s = check_batch(c, host, count, candidates, allocator);
+    s = cat89_rewriting_conflicts(c, host, count, candidates,
+        reject_conflict, NULL, allocator);
     if (s != CAT89_OK)
     {
         return s;

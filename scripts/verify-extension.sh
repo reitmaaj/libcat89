@@ -85,7 +85,7 @@ if [ "${WITH_Z3:-0}" = 1 ]; then
     done
 fi
 if [ "${WITH_HIGHS:-0}" = 1 ]; then
-    build selected polyrel networkopt rewrite_opt solver_highs
+    build selected polyrel networkopt rewrite_opt lexopt solver_highs
     dir="$out/selected"
     # shellcheck disable=SC2086
     link -DCAT89_TEST_HIGHS -Iinclude -Itest test/unit/test_optimization.c "$dir/libcat89.a" ${HIGHS_LIBS:--lhighs} -o "$dir/test_optimization"
@@ -99,5 +99,16 @@ if [ "${WITH_HIGHS:-0}" = 1 ]; then
     # shellcheck disable=SC2086
     link -DCAT89_TEST_HIGHS -Iinclude -Itest test/unit/test_rewrite_opt.c "$dir/libcat89.a" ${HIGHS_LIBS:--lhighs} -o "$dir/test_rewrite_opt"
     "$dir/test_rewrite_opt"
+    # shellcheck disable=SC2086
+    link -DCAT89_TEST_HIGHS -Iinclude -Itest test/unit/test_opt_properties.c "$dir/libcat89.a" ${HIGHS_LIBS:--lhighs} -o "$dir/test_opt_properties"
+    "$dir/test_opt_properties"
+    # shellcheck disable=SC2086
+    link -DCAT89_TEST_HIGHS -Iinclude -Itest test/unit/test_lexopt.c "$dir/libcat89.a" ${HIGHS_LIBS:--lhighs} -o "$dir/test_lexopt"
+    "$dir/test_lexopt"
+fi
+if [ "${BENCH_REWRITE:-0}" = 1 ]; then
+    dir="$out/standard"
+    link -Iinclude bench/rewrite_opt/benchmark.c "$dir/libcat89.a" -o "$dir/bench_rewrite_conflicts"
+    "$dir/bench_rewrite_conflicts"
 fi
 printf 'Extension verification completed: compiler=%s standard=%s\n' "$cc" "$std"

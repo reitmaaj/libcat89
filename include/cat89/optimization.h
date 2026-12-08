@@ -70,6 +70,16 @@ cat89_status cat89_opt_add_variable(cat89_opt_problem *problem,
  * General convex quadratic forms can use factor rows and auxiliaries. */
 cat89_status cat89_opt_set_quadratic(cat89_opt_problem *problem,
     size_t i, double coefficient);
+/* Add a weighted square (weight/2)*(sum a_i*x_i + offset)^2 to
+ * minimization, or subtract it for maximization. Weight must be positive
+ * and finite. Introduces a continuous auxiliary column y and one equality
+ * y - sum a_i*x_i = offset. Input columns must be strictly increasing;
+ * coefficients must be finite and nonzero. On failure neither counts nor
+ * output index change. Multiple factors represent any supplied PSD
+ * factorization without accepting an unverified Hessian. */
+cat89_status cat89_opt_add_square(cat89_opt_problem *problem,
+    size_t count, const size_t *columns, const double *values,
+    double offset, double weight, size_t *out);
 cat89_status cat89_opt_quadratic_at(const cat89_opt_problem *problem,
     size_t i, double *out);
 /* Parametric updates retain the matrix sparsity and variable integrality.

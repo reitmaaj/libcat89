@@ -462,3 +462,92 @@ cat89_status cat89_opt_set_offset(cat89_opt_problem *p, double offset)
     p->offset = offset;
     return CAT89_OK;
 }
+
+cat89_status cat89_opt_add_square(cat89_opt_problem *p,
+    size_t count, const size_t *columns, const double *values,
+    double offset, double weight, size_t *out)
+{
+    size_t i;
+    size_t n;
+    size_t bytes;
+    size_t id;
+    size_t old_count;
+    size_t *col = NULL;
+    double *val = NULL;
+    cat89_status s;
+    cat89_opt_variable v = {{0, 0, 0.0, 0.0}, 0.0, 0};
+    cat89_opt_row r = {{1, 1, 0.0, 0.0}, 0, NULL, NULL};
+    if (!p || !out || (count && (!columns || !values)) ||
+        !finite_number(offset) || !finite_number(weight) || weight <= 0.0)
+    {
+        return CAT89_INVALID;
+    }
+    old_count = p->variables.len;
+    for (i = 0; i < count; ++i)
+    {
+        if (columns[i] >= old_count || (i && columns[i-1] >= columns[i]) ||
+            !finite_number(values[i]) || values[i] == 0.0)
+        {
+            return CAT89_INVALID;
+        }
+    }
+    s = cat89_extension_size_add(count, 1, &n);
+    if (s == CAT89_OK)
+    {
+        s = cat89_extension_size_mul(n, sizeof(*col), &bytes);
+    }
+    if (s != CAT89_OK)
+    {
+        return s;
+    }
+    col = cat89_extension_alloc(&p->allocator, bytes);
+    if (!col)
+    {
+        return CAT89_NOMEM;
+    }
+    s = cat89_extension_size_mul(n, sizeof(*val), &bytes);
+    if (s == CAT89_OK)
+    {
+        val = cat89_extension_alloc(&p->allocator, bytes);
+        if (!val)
+        {
+            s = CAT89_NOMEM;
+        }
+    }
+    if (s == CAT89_OK)
+    {
+        for (i = 0; i < count; ++i)
+        {
+            col[i] = columns[i];
+            val[i] = -values[i];
+        }
+        col[count] = old_count;
+        val[count] = 1.0;
+        r.bounds.lower = offset;
+        r.bounds.upper = offset;
+        r.count = n;
+        r.columns = col;
+        r.values = val;
+        s = cat89_opt_add_variable(p, &v, &id);
+        if (s == CAT89_OK)
+        {
+            s = cat89_opt_set_quadratic(p, id,
+                p->sense == CAT89_OPT_MINIMIZE ? weight : -weight);
+        }
+        if (s == CAT89_OK)
+        {
+            s = cat89_opt_add_row(p, &r);
+        }
+        if (s != CAT89_OK)
+        {
+            p->variables.len = old_count;
+        }
+        else
+        {
+            *out = id;
+        }
+    }
+    cat89_extension_free(&p->allocator, col);
+    cat89_extension_free(&p->allocator, val);
+    return s;
+}
