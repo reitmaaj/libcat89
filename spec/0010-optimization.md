@@ -121,3 +121,13 @@ DPO admissibility checker still scans the host per candidate; its cost
 is not included in the index bound. No dense N-by-N conflict matrix.
 The optimization builder and batch admission use the same enumeration;
 the original pair checker remains an independent regression oracle.
+
+## Factorized convex quadratic construction
+
+cat89_opt_add_square atomically appends an auxiliary variable and
+equality implementing a weighted square of an affine form. Minimization
+adds the square; maximization subtracts it. This supports general
+factorized convex/concave quadratic objectives including off-diagonal
+couplings, without estimating positive semidefiniteness numerically.
+The auxiliary formulation remains sparse in the supplied factors.
+Allocation failure leaves the variable and row counts unchanged.

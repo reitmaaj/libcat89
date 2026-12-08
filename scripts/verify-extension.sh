@@ -99,5 +99,8 @@ if [ "${WITH_HIGHS:-0}" = 1 ]; then
     # shellcheck disable=SC2086
     link -DCAT89_TEST_HIGHS -Iinclude -Itest test/unit/test_rewrite_opt.c "$dir/libcat89.a" ${HIGHS_LIBS:--lhighs} -o "$dir/test_rewrite_opt"
     "$dir/test_rewrite_opt"
+    # shellcheck disable=SC2086
+    link -DCAT89_TEST_HIGHS -Iinclude -Itest test/unit/test_opt_properties.c "$dir/libcat89.a" ${HIGHS_LIBS:--lhighs} -o "$dir/test_opt_properties"
+    "$dir/test_opt_properties"
 fi
 printf 'Extension verification completed: compiler=%s standard=%s\n' "$cc" "$std"

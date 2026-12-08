@@ -284,3 +284,5 @@ test-highs:
 	./build/selected/test_polyrel
 	{{CC}} {{STRICT}} -DCAT89_TEST_HIGHS -Iinclude -Itest -o build/selected/test_rewrite_opt test/unit/test_rewrite_opt.c build/selected/libcat89.a {{HIGHS_LIBS}}
 	./build/selected/test_rewrite_opt
+	{{CC}} {{STRICT}} -DCAT89_TEST_HIGHS -Iinclude -Itest -o build/selected/test_opt_properties test/unit/test_opt_properties.c build/selected/libcat89.a {{HIGHS_LIBS}}
+	./build/selected/test_opt_properties

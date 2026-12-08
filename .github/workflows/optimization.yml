@@ -17,6 +17,7 @@ jobs:
       - run: sh scripts/verify-extension.sh
         env:
           CC: ${{ matrix.cc }}
+          SANITIZE: ${{ matrix.cc == 'clang' && '1' || '0' }}
   highs:
     runs-on: ubuntu-latest
     steps:
