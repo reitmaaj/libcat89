@@ -64,6 +64,7 @@ typedef struct cat89_game_program_desc
     const cat89_game_program_expr *win[2];
     const cat89_game_program_feature *features;
     size_t feature_count;
+    int terminal_no_actions; /* terminal if the controller has no legal move */
 } cat89_game_program_desc;
 
 typedef struct cat89_game_program cat89_game_program;

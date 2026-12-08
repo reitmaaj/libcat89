@@ -47,7 +47,7 @@ static const cat89_game_program_action moves[] = {
 static const cat89_game_program_feature features[] = {{&truth, 2.0}};
 static const cat89_game_program_desc descriptor = {
     domains, 3, 0, 1, fields, 3, moves, 3, 1,
-    &controller, &terminal, NULL, {&winner, &falsity}, features, 1
+    &controller, &terminal, NULL, {&winner, &falsity}, features, 1, 0
 };
 
 int main(void)
@@ -97,6 +97,24 @@ int main(void)
     g->release(g->ctx, next);
     g->release(g->ctx, root);
     cat89_game_program_release(p);
+    d = descriptor;
+    d.terminal = &falsity;
+    d.terminal_no_actions = 1;
+    {
+        cat89_game_program_action blocked = moves[1];
+        size_t actor;
+        d.actions = &blocked;
+        d.action_count = 1;
+        d.max_length = 2;
+        assert(cat89_game_program_new(&d, &p) == CAT89_OK);
+        g = cat89_game_program_game(p);
+        assert(g->initial(g->ctx, &root) == CAT89_OK);
+        assert(cat89_game_player(g, root, &actor) == CAT89_OK && actor == 2);
+        assert(cat89_game_actions(g, root, NULL, 0, &n) == CAT89_OK && n == 0);
+        assert(cat89_game_returns(g, root, score, 2) == CAT89_OK && score[0] == 0);
+        g->release(g->ctx, root);
+        cat89_game_program_release(p);
+    }
     d = descriptor;
     d.controller = &truth;
     assert(cat89_game_program_new(&d, &p) == CAT89_DOMAIN && !p);

@@ -19,6 +19,9 @@ struct cat89_game_state
     size_t revision;
     size_t *values;
     cat89_expr_table *tables;
+    cat89_game_action *legal;
+    size_t legal_count;
+    int legal_ready;
 };
 
 static cat89_status expr(const cat89_game_program *p,
@@ -46,6 +49,7 @@ static void state_release(void *ctx, cat89_game_state *s)
     (void)ctx;
     if (s)
     {
+        cat89_extension_free(NULL, s->legal);
         free(s->tables);
         free(s->values);
         free(s);
@@ -94,9 +98,9 @@ static cat89_status invariant(const cat89_game_program *p,
     return valid ? CAT89_OK : CAT89_DOMAIN;
 }
 
-static cat89_status player(void *ctx, const cat89_game_state *s, size_t *out)
+static cat89_status raw_player(const cat89_game_program *p,
+    const cat89_game_state *s, size_t *out)
 {
-    const cat89_game_program *p = ctx;
     size_t terminal;
     cat89_status st;
     if (!s || s->program != p)
@@ -201,33 +205,75 @@ static cat89_status admitted(const cat89_game_program *p,
     return CAT89_OK;
 }
 
+/* Cache a complete legal menu on the immutable snapshot. The cache is
+ * private mutable acceleration state; a program/session is single-threaded.
+ * Publish only after every candidate has been checked successfully. */
+static cat89_status resolve_actions(const cat89_game_program *p,
+    cat89_game_state *s, size_t actor)
+{
+    size_t i;
+    int yes;
+    cat89_extension_vec v;
+    cat89_status st = CAT89_OK;
+    if (s->legal_ready)
+        return CAT89_OK;
+    cat89_extension_vec_init(&v, sizeof(cat89_game_action));
+    for (i = 0; actor != 2 && i < p->desc->action_count; ++i)
+    {
+        st = admitted(p, s, actor, i, &yes);
+        if (st != CAT89_OK)
+            break;
+        if (yes)
+        {
+            st = cat89_extension_vec_push(&v, NULL, &i);
+            if (st != CAT89_OK)
+                break;
+        }
+    }
+    if (st != CAT89_OK)
+    {
+        cat89_extension_vec_free(&v, NULL);
+        return st;
+    }
+    s->legal = v.data;
+    s->legal_count = v.len;
+    s->legal_ready = 1;
+    return CAT89_OK;
+}
+
+static cat89_status player(void *ctx, const cat89_game_state *s, size_t *out)
+{
+    const cat89_game_program *p = ctx;
+    cat89_status st = raw_player(p, s, out);
+    if (st == CAT89_OK && *out != 2 && p->desc->terminal_no_actions)
+    {
+        st = resolve_actions(p, (cat89_game_state *)s, *out);
+        if (st == CAT89_OK && !s->legal_count)
+            *out = 2;
+    }
+    return st;
+}
+
 static cat89_status actions(void *ctx, const cat89_game_state *s,
     cat89_game_action *ids, size_t cap, size_t *count)
 {
     const cat89_game_program *p = ctx;
-    size_t actor, i, n = 0;
-    int yes;
+    size_t actor;
     cat89_status st = player(ctx, s, &actor);
     *count = 0;
     if (st != CAT89_OK || actor == 2)
         return st;
-    for (i = 0; i < p->desc->action_count; ++i)
+    st = resolve_actions(p, (cat89_game_state *)s, actor);
+    if (st != CAT89_OK)
+        return st;
+    if (ids)
     {
-        st = admitted(p, s, actor, i, &yes);
-        if (st != CAT89_OK)
-            return st;
-        if (yes)
-        {
-            if (ids)
-            {
-                if (n >= cap)
-                    return CAT89_DOMAIN;
-                ids[n] = i;
-            }
-            ++n;
-        }
+        if (cap < s->legal_count)
+            return CAT89_DOMAIN;
+        if (s->legal_count)
+            memcpy(ids, s->legal, s->legal_count * sizeof(*ids));
     }
-    *count = n;
+    *count = s->legal_count;
     return CAT89_OK;
 }
 
@@ -402,6 +448,7 @@ cat89_status cat89_game_program_new(const cat89_game_program_desc *d,
         d->player_type >= d->type_count || d->bool_type == d->player_type ||
         d->domains[d->bool_type] != 2 || d->domains[d->player_type] != 2 ||
         !d->actions || !d->action_count || !d->max_length ||
+        (d->terminal_no_actions != 0 && d->terminal_no_actions != 1) ||
         (d->field_count && !d->fields) || (d->feature_count && !d->features) ||
         d->field_count > (size_t)-1 / sizeof(size_t) ||
         d->field_count > (size_t)-1 / sizeof(cat89_expr_table))
