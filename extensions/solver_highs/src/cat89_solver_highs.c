@@ -210,8 +210,8 @@ static cat89_status configure(void *h, const cat89_opt_options *o, int mip)
             o->relative_gap) != kHighsStatusOk) ||
         (mip && Highs_setDoubleOptionValue(h, "mip_abs_gap",
             0.0) != kHighsStatusOk) ||
-        (o->time_limit_ms && Highs_setDoubleOptionValue(h, "time_limit",
-            (double)o->time_limit_ms / 1000.0) != kHighsStatusOk))
+        (Highs_setDoubleOptionValue(h, "time_limit", o->time_limit_ms ?
+            (double)o->time_limit_ms / 1000.0 : Highs_getInfinity(h)) != kHighsStatusOk))
     {
         return CAT89_NOT_SUPPORTED;
     }
@@ -557,4 +557,197 @@ cat89_status cat89_solver_highs_solve(const cat89_opt_problem *p,
     free(r.column_dual);
     free(r.row_dual);
     return s;
+}
+
+struct cat89_solver_highs_session
+{
+    void *highs;
+    model loaded;
+    cat89_opt_sense sense;
+    double offset;
+};
+
+cat89_status cat89_solver_highs_session_new(cat89_solver_highs_session **out)
+{
+    if (!out)
+    {
+        return CAT89_INVALID;
+    }
+    *out = calloc(1, sizeof(**out));
+    return *out ? CAT89_OK : CAT89_NOMEM;
+}
+
+void cat89_solver_highs_session_reset(cat89_solver_highs_session *s)
+{
+    const model empty = {0};
+    if (s)
+    {
+        if (s->highs)
+        {
+            Highs_destroy(s->highs);
+        }
+        s->highs = NULL;
+        clear_model(&s->loaded);
+        s->loaded = empty;
+    }
+}
+
+void cat89_solver_highs_session_release(cat89_solver_highs_session *s)
+{
+    cat89_solver_highs_session_reset(s);
+    free(s);
+}
+
+static int same_structure(const model *a, const model *b)
+{
+    HighsInt i;
+    if (a->cols != b->cols || a->rows != b->rows || a->nz != b->nz ||
+        a->mip != b->mip || a->qnz != b->qnz)
+    {
+        return 0;
+    }
+    for (i = 0; i < a->rows; ++i)
+    {
+        if (a->start[i] != b->start[i])
+        {
+            return 0;
+        }
+    }
+    for (i = 0; i < a->nz; ++i)
+    {
+        if (a->index[i] != b->index[i] || a->value[i] != b->value[i])
+        {
+            return 0;
+        }
+    }
+    for (i = 0; i < a->cols; ++i)
+    {
+        if (a->integer[i] != b->integer[i] || a->quadratic[i] != b->quadratic[i])
+        {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+static cat89_status update_parameters(void *h, const model *old,
+    const model *next, double old_offset, double next_offset)
+{
+    HighsInt i;
+    for (i = 0; i < old->cols; ++i)
+    {
+        if (old->cost[i] != next->cost[i] &&
+            Highs_changeColCost(h, i, next->cost[i]) != kHighsStatusOk)
+        {
+            return CAT89_CALLBACK;
+        }
+        if ((old->cl[i] != next->cl[i] || old->cu[i] != next->cu[i]) &&
+            Highs_changeColBounds(h, i, next->cl[i], next->cu[i]) != kHighsStatusOk)
+        {
+            return CAT89_CALLBACK;
+        }
+    }
+    for (i = 0; i < old->rows; ++i)
+    {
+        if ((old->rl[i] != next->rl[i] || old->ru[i] != next->ru[i]) &&
+            Highs_changeRowBounds(h, i, next->rl[i], next->ru[i]) != kHighsStatusOk)
+        {
+            return CAT89_CALLBACK;
+        }
+    }
+    if (old_offset != next_offset &&
+        Highs_changeObjectiveOffset(h, next_offset) != kHighsStatusOk)
+    {
+        return CAT89_CALLBACK;
+    }
+    return CAT89_OK;
+}
+
+static cat89_status session_load(cat89_solver_highs_session *s,
+    const cat89_opt_problem *p, const cat89_opt_options *o, model *next)
+{
+    cat89_status st;
+    cat89_opt_sense sense;
+    double offset;
+    int fresh = s->highs == NULL;
+    if (fresh)
+    {
+        s->highs = Highs_create();
+        if (!s->highs)
+        {
+            return CAT89_NOMEM;
+        }
+    }
+    st = prepare(next, p, s->highs);
+    if (st == CAT89_OK)
+    {
+        st = cat89_opt_objective(p, &sense, &offset);
+    }
+    if (st == CAT89_OK && !fresh &&
+        (s->sense != sense || !same_structure(&s->loaded, next)))
+    {
+        return CAT89_DOMAIN;
+    }
+    if (st == CAT89_OK)
+    {
+        st = configure(s->highs, o, next->mip);
+    }
+    if (st == CAT89_OK)
+    {
+        st = fresh ? submit(s->highs, next, p) :
+            update_parameters(s->highs, &s->loaded, next, s->offset, offset);
+    }
+    if (st != CAT89_OK)
+    {
+        cat89_solver_highs_session_reset(s);
+        return st;
+    }
+    s->sense = sense;
+    s->offset = offset;
+    return CAT89_OK;
+}
+
+cat89_status cat89_solver_highs_session_run(void *ctx,
+    const cat89_opt_problem *p, const cat89_opt_options *o,
+    double *x, cat89_opt_result *result)
+{
+    cat89_solver_highs_session *s = ctx;
+    const model empty = {0};
+    model next = {0};
+    cat89_status st;
+    if (!result)
+    {
+        return CAT89_INVALID;
+    }
+    *result = CAT89_OPT_UNKNOWN;
+    if (!s || !p || !o || (cat89_opt_variable_count(p) && !x))
+    {
+        return CAT89_INVALID;
+    }
+    if (!cat89_opt_variable_count(p))
+    {
+        return s->highs ? CAT89_DOMAIN : run(NULL, p, o, x, result);
+    }
+    st = session_load(s, p, o, &next);
+    if (st == CAT89_OK)
+    {
+        clear_model(&s->loaded);
+        s->loaded = next;
+        next = empty;
+        if (Highs_run(s->highs) == kHighsStatusError)
+        {
+            st = CAT89_CALLBACK;
+        }
+        else
+        {
+            st = extract(s->highs, x, result);
+        }
+        if (st != CAT89_OK)
+        {
+            cat89_solver_highs_session_reset(s);
+            *result = CAT89_OPT_UNKNOWN;
+        }
+    }
+    clear_model(&next);
+    return st;
 }

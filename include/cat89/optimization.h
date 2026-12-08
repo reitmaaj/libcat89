@@ -72,6 +72,15 @@ cat89_status cat89_opt_set_quadratic(cat89_opt_problem *problem,
     size_t i, double coefficient);
 cat89_status cat89_opt_quadratic_at(const cat89_opt_problem *problem,
     size_t i, double *out);
+/* Parametric updates retain the matrix sparsity and variable integrality.
+ * Existing borrowed row coefficient arrays remain valid. */
+cat89_status cat89_opt_set_cost(cat89_opt_problem *problem,
+    size_t i, double cost);
+cat89_status cat89_opt_set_variable_bounds(cat89_opt_problem *problem,
+    size_t i, cat89_opt_bounds bounds);
+cat89_status cat89_opt_set_row_bounds(cat89_opt_problem *problem,
+    size_t i, cat89_opt_bounds bounds);
+cat89_status cat89_opt_set_offset(cat89_opt_problem *problem, double offset);
 cat89_status cat89_opt_add_row(cat89_opt_problem *problem,
     const cat89_opt_row *row);
 size_t cat89_opt_variable_count(const cat89_opt_problem *problem);

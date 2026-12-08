@@ -253,12 +253,62 @@ static void test_diagnostics(void)
 }
 #endif
 
+static void test_parameters(void)
+{
+    cat89_opt_problem *p = NULL;
+    cat89_opt_variable v = {{1, 1, 0.0, 9.0}, 2.0, 0};
+    cat89_opt_bounds bound = {0, 1, 0.0, 4.0};
+    cat89_opt_row r = {{0, 1, 0.0, 5.0}, 1, NULL, NULL};
+    size_t id;
+    double coefficient = 1.0;
+    double x = 4.0;
+    double value;
+    int valid;
+#ifdef CAT89_TEST_HIGHS
+    cat89_opt_result result;
+    cat89_solver_highs_session *session = NULL;
+#endif
+    r.columns = &id;
+    r.values = &coefficient;
+    T_STATUS(cat89_opt_new(NULL, CAT89_OPT_MAXIMIZE, 0.0, &p), CAT89_OK);
+    T_STATUS(cat89_opt_add_variable(p, &v, &id), CAT89_OK);
+    T_STATUS(cat89_opt_add_row(p, &r), CAT89_OK);
+#ifdef CAT89_TEST_HIGHS
+    T_STATUS(cat89_solver_highs_session_new(&session), CAT89_OK);
+    T_STATUS(cat89_opt_solve(p, cat89_solver_highs_session_run, session,
+        NULL, &x, 1, &result, &value), CAT89_OK);
+    T_ASSERT(result == CAT89_OPT_OPTIMAL && x > 4.999999 && x < 5.000001);
+#endif
+    T_STATUS(cat89_opt_set_row_bounds(p, 0, bound), CAT89_OK);
+    T_STATUS(cat89_opt_set_cost(p, 0, 3.0), CAT89_OK);
+    T_STATUS(cat89_opt_set_offset(p, 1.0), CAT89_OK);
+    x = 4.0;
+    T_STATUS(cat89_opt_validate(p, &x, 1, 0.0, &valid, &value), CAT89_OK);
+    T_ASSERT(valid && value == 13.0);
+#ifdef CAT89_TEST_HIGHS
+    T_STATUS(cat89_opt_solve(p, cat89_solver_highs_session_run, session,
+        NULL, &x, 1, &result, &value), CAT89_OK);
+    T_ASSERT(result == CAT89_OPT_OPTIMAL && value > 12.999999 && value < 13.000001);
+    T_STATUS(cat89_opt_add_row(p, &r), CAT89_OK);
+    T_STATUS(cat89_opt_solve(p, cat89_solver_highs_session_run, session,
+        NULL, &x, 1, &result, &value), CAT89_DOMAIN);
+    T_ASSERT(result == CAT89_OPT_UNKNOWN);
+    cat89_solver_highs_session_reset(session);
+    T_STATUS(cat89_opt_solve(p, cat89_solver_highs_session_run, session,
+        NULL, &x, 1, &result, &value), CAT89_OK);
+    T_ASSERT(result == CAT89_OPT_OPTIMAL);
+    cat89_solver_highs_session_release(session);
+#endif
+    cat89_opt_release(p);
+}
+
 int main(void)
 {
     T_START();
     test_validation();
     test_glue();
     test_quadratic();
+    test_parameters();
 #ifdef CAT89_TEST_HIGHS
     test_highs_family();
     test_highs_lp();

@@ -35,4 +35,21 @@ cat89_status cat89_solver_highs_solve(const cat89_opt_problem *problem,
     double *column_dual, size_t column_count, double *row_dual,
     size_t row_count, cat89_solver_highs_info *info);
 
+/* Persistent solver context for repeated fixed-structure optimization.
+ * The first nonempty solve loads the model. Subsequent solves may change
+ * costs, offset, and column/row bounds, but not matrix coefficients,
+ * dimensions, integrality, sense or Hessian. Structural mismatch returns
+ * DOMAIN; reset explicitly to load a different structure. Operational
+ * provider failures discard the loaded model. No concurrent use.
+ * HiGHS may reuse its LP basis; reuse is not guaranteed for every solve.
+ * Use session_run as the solver argument to cat89_opt_solve. */
+typedef struct cat89_solver_highs_session cat89_solver_highs_session;
+
+cat89_status cat89_solver_highs_session_new(cat89_solver_highs_session **out);
+void cat89_solver_highs_session_reset(cat89_solver_highs_session *session);
+void cat89_solver_highs_session_release(cat89_solver_highs_session *session);
+cat89_status cat89_solver_highs_session_run(void *ctx,
+    const cat89_opt_problem *problem, const cat89_opt_options *options,
+    double *x, cat89_opt_result *result);
+
 #endif

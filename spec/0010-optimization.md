@@ -96,3 +96,14 @@ products. The linear backend rejects translations; only the relation
 backend admits arbitrary polyhedral feasibility models. The category
 laws hold denotationally; no tolerance-based equality capability is
 introduced. Graph membership still uses numerical optimization.
+
+## Parametric models and persistent HiGHS sessions
+
+The model permits checked updates to cost, objective offset, and row and
+variable bounds. The optional persistent HiGHS session implements the
+ordinary optimization callback. It checks structure on each call and
+updates only changed parameters in the retained solver context, allowing
+HiGHS to reuse its basis. Matrix, integrality, Hessian, and objective sense
+changes require explicit reset. Provider errors discard the context;
+structural mismatch does not publish an invalid result. Primal validation
+remains independent. No session is shared implicitly between threads.

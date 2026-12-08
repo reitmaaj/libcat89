@@ -414,3 +414,51 @@ cat89_status cat89_opt_solve(const cat89_opt_problem *p,
     }
     return s;
 }
+
+cat89_status cat89_opt_set_cost(cat89_opt_problem *p, size_t i, double cost)
+{
+    variable *v;
+    if (!p || i >= p->variables.len || !finite_number(cost))
+    {
+        return CAT89_INVALID;
+    }
+    v = cat89_extension_vec_at(&p->variables, i);
+    v->linear.cost = cost;
+    return CAT89_OK;
+}
+
+cat89_status cat89_opt_set_variable_bounds(cat89_opt_problem *p,
+    size_t i, cat89_opt_bounds bounds)
+{
+    variable *v;
+    if (!p || i >= p->variables.len || !bounds_valid(bounds))
+    {
+        return CAT89_INVALID;
+    }
+    v = cat89_extension_vec_at(&p->variables, i);
+    v->linear.bounds = bounds;
+    return CAT89_OK;
+}
+
+cat89_status cat89_opt_set_row_bounds(cat89_opt_problem *p,
+    size_t i, cat89_opt_bounds bounds)
+{
+    cat89_opt_row *r;
+    if (!p || i >= p->rows.len || !bounds_valid(bounds))
+    {
+        return CAT89_INVALID;
+    }
+    r = cat89_extension_vec_at(&p->rows, i);
+    r->bounds = bounds;
+    return CAT89_OK;
+}
+
+cat89_status cat89_opt_set_offset(cat89_opt_problem *p, double offset)
+{
+    if (!p || !finite_number(offset))
+    {
+        return CAT89_INVALID;
+    }
+    p->offset = offset;
+    return CAT89_OK;
+}
