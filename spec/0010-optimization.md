@@ -131,3 +131,14 @@ factorized convex/concave quadratic objectives including off-diagonal
 couplings, without estimating positive semidefiniteness numerically.
 The auxiliary formulation remains sparse in the supplied factors.
 Allocation failure leaves the variable and row counts unchanged.
+
+## Explicit lexicographic linear optimization
+
+lexopt solves a caller-supplied ordered list of sparse linear objectives.
+Each successful stage adds a linear lock at the attained optimum plus
+an explicitly supplied absolute degradation margin. Stages may mix
+minimization and maximization. The original model is not modified;
+partial/unknown results do not publish a purported complete lexicographic
+solution. Nonzero relative MIP gaps and quadratic models are rejected.
+This is numerical scalarization, not Pareto sorting or a preference
+strategy. Those remain outside the optimization solver layer.
