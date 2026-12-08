@@ -12,3 +12,8 @@ successor as terminal (for example, mate/stalemate). Winner predicates
 still determine terminal utilities. Menus are lazily cached per immutable
 snapshot, and the program is single-threaded. The explicit terminal
 predicate and game-length bound retain their original semantics.
+
+Immutable field tables can be marked explicitly. Successor states share
+those borrowed tables; only mutable cells are copied. Imports must agree
+with every immutable field, and writes to immutable fields reject model
+construction. The flat import/export contract remains unchanged.

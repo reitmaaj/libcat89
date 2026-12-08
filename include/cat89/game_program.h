@@ -65,6 +65,7 @@ typedef struct cat89_game_program_desc
     const cat89_game_program_feature *features;
     size_t feature_count;
     int terminal_no_actions; /* terminal if the controller has no legal move */
+    const unsigned char *mutable_fields; /* NULL: all mutable; otherwise 0/1 */
 } cat89_game_program_desc;
 
 typedef struct cat89_game_program cat89_game_program;

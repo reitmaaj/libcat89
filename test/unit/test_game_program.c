@@ -3,6 +3,7 @@
 #include <assert.h>
 #include <string.h>
 
+static const unsigned char mutable_fields[] = {1, 0, 0};
 static const size_t domains[] = {2, 2, 3};
 static const size_t operands[] = {0, 1};
 static const size_t one[] = {1};
@@ -47,7 +48,7 @@ static const cat89_game_program_action moves[] = {
 static const cat89_game_program_feature features[] = {{&truth, 2.0}};
 static const cat89_game_program_desc descriptor = {
     domains, 3, 0, 1, fields, 3, moves, 3, 1,
-    &controller, &terminal, NULL, {&winner, &falsity}, features, 1, 0
+    &controller, &terminal, NULL, {&winner, &falsity}, features, 1, 0, mutable_fields
 };
 
 int main(void)
@@ -93,6 +94,9 @@ int main(void)
     assert(cat89_game_program_state_new(p, v, 3, 0, &next) == CAT89_DOMAIN);
     assert(!next);
     v[0] = 0;
+    v[1] = 1;
+    assert(cat89_game_program_state_new(p, v, 3, 0, &next) == CAT89_DOMAIN);
+    v[1] = 0;
     assert(cat89_game_program_state_new(p, v, 3, 0, &next) == CAT89_OK);
     g->release(g->ctx, next);
     g->release(g->ctx, root);

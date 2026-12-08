@@ -10,6 +10,8 @@ struct cat89_game_program
     cat89_game game;
     size_t cells;
     size_t *offsets;
+    size_t mutable_cells;
+    size_t *mutable_offsets;
     double scale;
 };
 
@@ -56,6 +58,11 @@ static void state_release(void *ctx, cat89_game_state *s)
     }
 }
 
+static int is_mutable(const cat89_game_program *p, size_t i)
+{
+    return !p->desc->mutable_fields || p->desc->mutable_fields[i] != 0;
+}
+
 static cat89_status allocate_state(const cat89_game_program *p,
     size_t revision, cat89_game_state **out)
 {
@@ -68,7 +75,7 @@ static cat89_status allocate_state(const cat89_game_program *p,
         return CAT89_NOMEM;
     s->program = p;
     s->revision = revision;
-    s->values = malloc((p->cells ? p->cells : 1U) * sizeof(*s->values));
+    s->values = malloc((p->mutable_cells ? p->mutable_cells : 1U) * sizeof(*s->values));
     s->tables = malloc((d->field_count ? d->field_count : 1U) *
                        sizeof(*s->tables));
     if (!s->values || !s->tables)
@@ -79,7 +86,8 @@ static cat89_status allocate_state(const cat89_game_program *p,
     for (i = 0; i < d->field_count; ++i)
     {
         s->tables[i] = d->fields[i];
-        s->tables[i].values = s->values + p->offsets[i];
+        if (is_mutable(p, i))
+            s->tables[i].values = s->values + p->mutable_offsets[i];
     }
     *out = s;
     return CAT89_OK;
@@ -130,8 +138,8 @@ static cat89_status initial(void *ctx, cat89_game_state **out)
     for (i = 0; i < p->desc->field_count; ++i)
     {
         n = p->desc->fields[i].length;
-        if (n)
-            memcpy(s->values + p->offsets[i], p->desc->fields[i].values,
+        if (n && is_mutable(p, i))
+            memcpy(s->values + p->mutable_offsets[i], p->desc->fields[i].values,
                    n * sizeof(*s->values));
     }
     st = invariant(p, s);
@@ -156,13 +164,13 @@ static cat89_status successor(const cat89_game_program *p,
     st = allocate_state(p, s->revision + 1, &next);
     if (st != CAT89_OK)
         return st;
-    memcpy(next->values, s->values, p->cells * sizeof(*s->values));
+    memcpy(next->values, s->values, p->mutable_cells * sizeof(*s->values));
     for (i = 0; st == CAT89_OK && i < a->write_count; ++i)
     {
         w = &a->writes[i];
         st = expr(p, s, w->value, p->desc->fields[w->field].type, &value);
         if (st == CAT89_OK)
-            next->values[p->offsets[w->field] + w->cell] = value;
+            next->values[p->mutable_offsets[w->field] + w->cell] = value;
     }
     if (st == CAT89_OK && a->ensures)
     {
@@ -375,7 +383,16 @@ static cat89_status validate_fields(cat89_game_program *p)
         for (j = 0; j < n; ++j)
             if (f->values[j] >= d->domains[f->type])
                 return CAT89_DOMAIN;
+        if (d->mutable_fields && d->mutable_fields[i] > 1)
+            return CAT89_DOMAIN;
         p->offsets[i] = p->cells;
+        p->mutable_offsets[i] = p->mutable_cells;
+        if (is_mutable(p, i))
+        {
+            st = cat89_extension_size_add(p->mutable_cells, n, &p->mutable_cells);
+            if (st != CAT89_OK)
+                return st;
+        }
         st = cat89_extension_size_add(p->cells, n, &p->cells);
         if (st != CAT89_OK)
             return st;
@@ -398,7 +415,7 @@ static cat89_status validate_action(const cat89_game_program *p,
     {
         w = &a->writes[i];
         if (w->field >= p->desc->field_count ||
-            w->cell >= p->desc->fields[w->field].length)
+            w->cell >= p->desc->fields[w->field].length || !is_mutable(p, w->field))
             return CAT89_DOMAIN;
         for (j = 0; j < i; ++j)
             if (a->writes[j].field == w->field && a->writes[j].cell == w->cell)
@@ -459,7 +476,9 @@ cat89_status cat89_game_program_new(const cat89_game_program_desc *d,
     p->desc = d;
     p->offsets = malloc((d->field_count ? d->field_count : 1U) *
                         sizeof(*p->offsets));
-    if (!p->offsets)
+    p->mutable_offsets = malloc((d->field_count ? d->field_count : 1U) *
+                                sizeof(*p->mutable_offsets));
+    if (!p->offsets || !p->mutable_offsets)
     {
         cat89_game_program_release(p);
         return CAT89_NOMEM;
@@ -491,6 +510,7 @@ void cat89_game_program_release(cat89_game_program *p)
 {
     if (p)
     {
+        free(p->mutable_offsets);
         free(p->offsets);
         free(p);
     }
@@ -523,14 +543,18 @@ cat89_status cat89_game_program_state_new(cat89_game_program *p,
     {
         end = p->offsets[i] + p->desc->fields[i].length;
         for (j = p->offsets[i]; j < end; ++j)
-            if (v[j] >= p->desc->domains[p->desc->fields[i].type])
+            if (v[j] >= p->desc->domains[p->desc->fields[i].type] ||
+                (!is_mutable(p, i) &&
+                 v[j] != p->desc->fields[i].values[j - p->offsets[i]]))
                 return CAT89_DOMAIN;
     }
     st = allocate_state(p, revision, &s);
     if (st != CAT89_OK)
         return st;
-    if (n)
-        memcpy(s->values, v, n * sizeof(*v));
+    for (i = 0; i < p->desc->field_count; ++i)
+        if (is_mutable(p, i) && p->desc->fields[i].length)
+            memcpy(s->values + p->mutable_offsets[i], v + p->offsets[i],
+                   p->desc->fields[i].length * sizeof(*v));
     st = invariant(p, s);
     if (st == CAT89_OK)
         *out = s;
@@ -542,12 +566,15 @@ cat89_status cat89_game_program_state_new(cat89_game_program *p,
 cat89_status cat89_game_program_state_copy(const cat89_game_program *p,
     const cat89_game_state *s, size_t *v, size_t n, size_t *revision)
 {
+    size_t i;
     if (!p || !s || (n && !v) || !revision)
         return CAT89_INVALID;
     if (s->program != p || n != p->cells)
         return CAT89_DOMAIN;
-    if (n)
-        memcpy(v, s->values, n * sizeof(*v));
+    for (i = 0; i < p->desc->field_count; ++i)
+        if (s->tables[i].length)
+            memcpy(v + p->offsets[i], s->tables[i].values,
+                   s->tables[i].length * sizeof(*v));
     *revision = s->revision;
     return CAT89_OK;
 }
