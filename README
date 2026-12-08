@@ -208,3 +208,6 @@ search distinguishing proved equality, proved distinctness and unknown.
 The acset extension implements finite schema instances and natural
 transformations, including fixed finite attribute carriers. The acset_query
 extension supports native or Z3 homomorphism and injective-match search.
+
+The rewriting extension implements monic DPO rewriting of finite ACSet
+instances, checks dangling conditions, and returns both pushout squares.

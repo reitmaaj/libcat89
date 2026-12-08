@@ -16,3 +16,4 @@ finset_construct    standard    finset
 presentation        standard
 acset               standard    presentation
 acset_query         standard    acset constraint
+rewriting           standard    acset
