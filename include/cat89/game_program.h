@@ -93,6 +93,16 @@ cat89_status cat89_game_program_state_copy(const cat89_game_program *program,
 cat89_status cat89_game_program_evaluate(void *program,
     const cat89_game_state *state, double *values, size_t count);
 
+/* Count legal action sequences of exactly depth plies, without evaluation.
+ * A terminal state contributes zero at positive depth, one at depth zero.
+ * The expanded budget counts states whose menus are examined (0 unlimited).
+ * On budget exhaustion return NOT_FOUND, publish no partial count.
+ * Depth above 16 is rejected. Outputs are zeroed on entry.
+ */
+cat89_status cat89_game_program_perft(cat89_game_program *program,
+    const cat89_game_state *state, size_t depth, size_t expanded_limit,
+    size_t *leaves, size_t *expanded);
+
 #ifdef __cplusplus
 }
 #endif

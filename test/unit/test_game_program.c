@@ -58,7 +58,7 @@ int main(void)
     const cat89_game *g;
     cat89_game_state *root, *next;
     cat89_game_action legal[3];
-    size_t n, v[3], rev;
+    size_t n, v[3], rev, expanded;
     double score[2];
     cat89_game_search_problem problem;
     cat89_game_search_options opts;
@@ -70,6 +70,14 @@ int main(void)
     assert(g->initial(g->ctx, &root) == CAT89_OK);
     assert(cat89_game_actions(g, root, legal, 3, &n) == CAT89_OK);
     assert(n == 2 && legal[0] == 0 && legal[1] == 2);
+    assert(cat89_game_program_perft(p, root, 0, 0, &n, &expanded) == CAT89_OK);
+    assert(n == 1 && expanded == 0);
+    assert(cat89_game_program_perft(p, root, 1, 0, &n, &expanded) == CAT89_OK);
+    assert(n == 2 && expanded == 1);
+    assert(cat89_game_program_perft(p, root, 2, 0, &n, &expanded) == CAT89_OK);
+    assert(n == 0 && expanded == 3);
+    assert(cat89_game_program_perft(p, root, 2, 1, &n, &expanded) == CAT89_NOT_FOUND);
+    assert(n == 0 && expanded == 0);
     assert(cat89_game_child(g, root, 1, &next) == CAT89_DOMAIN && !next);
     assert(cat89_game_child(g, root, 0, &next) == CAT89_OK);
     assert(cat89_game_program_state_copy(p, next, v, 3, &rev) == CAT89_OK);

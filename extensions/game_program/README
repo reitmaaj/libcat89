@@ -17,3 +17,7 @@ Immutable field tables can be marked explicitly. Successor states share
 those borrowed tables; only mutable cells are copied. Imports must agree
 with every immutable field, and writes to immutable fields reject model
 construction. The flat import/export contract remains unchanged.
+
+cat89_game_program_perft counts exact-length legal action sequences in C,
+with an optional expanded-state budget. This provides a rule-execution
+benchmark independent of the search algorithm and heuristic evaluator.

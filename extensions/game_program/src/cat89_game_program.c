@@ -578,3 +578,71 @@ cat89_status cat89_game_program_state_copy(const cat89_game_program *p,
     *revision = s->revision;
     return CAT89_OK;
 }
+
+static cat89_status perft(cat89_game_program *p, const cat89_game_state *s,
+    size_t depth, size_t limit, size_t *expanded, size_t *leaves)
+{
+    size_t actor, i, count, sub;
+    cat89_game_state *next;
+    cat89_status st;
+    if (!depth)
+    {
+        *leaves = 1;
+        return CAT89_OK;
+    }
+    *leaves = 0;
+    if (limit && *expanded >= limit)
+        return CAT89_NOT_FOUND;
+    if (*expanded == (size_t)-1)
+        return CAT89_DOMAIN;
+    ++*expanded;
+    st = player(p, s, &actor);
+    if (st != CAT89_OK || actor == 2)
+        return st;
+    st = resolve_actions(p, (cat89_game_state *)s, actor);
+    if (st != CAT89_OK)
+        return st;
+    if (depth == 1)
+    {
+        *leaves = s->legal_count;
+        return CAT89_OK;
+    }
+    count = 0;
+    for (i = 0; i < s->legal_count; ++i)
+    {
+        st = child(p, s, s->legal[i], &next);
+        if (st != CAT89_OK)
+            return st;
+        st = perft(p, next, depth - 1, limit, expanded, &sub);
+        state_release(NULL, next);
+        if (st != CAT89_OK)
+            return st;
+        st = cat89_extension_size_add(count, sub, &count);
+        if (st != CAT89_OK)
+            return st;
+    }
+    *leaves = count;
+    return CAT89_OK;
+}
+
+cat89_status cat89_game_program_perft(cat89_game_program *p,
+    const cat89_game_state *s, size_t depth, size_t limit,
+    size_t *leaves, size_t *expanded)
+{
+    size_t n = 0, e = 0;
+    cat89_status st;
+    if (!leaves || !expanded || leaves == expanded)
+        return CAT89_INVALID;
+    *leaves = *expanded = 0;
+    if (!p || !s || s->program != p)
+        return CAT89_INVALID;
+    if (depth > 16)
+        return CAT89_DOMAIN;
+    st = perft(p, s, depth, limit, &e, &n);
+    if (st == CAT89_OK)
+    {
+        *leaves = n;
+        *expanded = e;
+    }
+    return st;
+}
