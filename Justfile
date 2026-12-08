@@ -275,6 +275,8 @@ verify-extension:
 
 # Optional LP/MILP differential tests (independent of Z3).
 test-highs:
-	just build-selected "openopt solver_highs"
+	just build-selected "openopt networkopt solver_highs"
 	{{CC}} {{STRICT}} -DCAT89_TEST_HIGHS -Iinclude -Itest -o build/selected/test_optimization test/unit/test_optimization.c build/selected/libcat89.a {{HIGHS_LIBS}}
 	./build/selected/test_optimization
+	{{CC}} {{STRICT}} -DCAT89_TEST_HIGHS -Iinclude -Itest -o build/selected/test_networkopt test/unit/test_networkopt.c build/selected/libcat89.a {{HIGHS_LIBS}}
+	./build/selected/test_networkopt

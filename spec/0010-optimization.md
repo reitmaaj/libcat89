@@ -25,7 +25,7 @@ coefficient ranges rather than permitting silent solver truncation.
 The adapter deliberately uses a conservative INT_MAX dimension limit.
 The provider reports numerical outcomes and independently checked primal
 witnesses; duals, certificates, termination details, warm starts, quadratic
-models, general polyhedral relation categories and network/rewrite
+models, general polyhedral relation categories and rewrite
 formulation helpers remain future increments.
 
 Build and test:
@@ -34,3 +34,12 @@ Build and test:
 - WITH_HIGHS=1 HIGHS_CFLAGS=... HIGHS_LIBS=... sh scripts/verify-extension.sh
 
 See https://ergo-code.github.io/HiGHS/stable/interfaces/c_api/.
+
+## Structured network models
+
+networkopt lowers directed minimum-cost flow into one variable per arc
+and one sparse conservation row per node. Incidence assembly runs in
+O(nodes + arcs) time and space. Parallel arcs and self-loops are supported.
+Injective assignment lowers to a bipartite flow with unit-capacity sink
+arcs; allowed choices retain their original variable indices. Neither
+builder depends on a solver, on constraints, or on Z3.

@@ -85,10 +85,13 @@ if [ "${WITH_Z3:-0}" = 1 ]; then
     done
 fi
 if [ "${WITH_HIGHS:-0}" = 1 ]; then
-    build selected openopt solver_highs
+    build selected openopt networkopt solver_highs
     dir="$out/selected"
     # shellcheck disable=SC2086
     link -DCAT89_TEST_HIGHS -Iinclude -Itest test/unit/test_optimization.c "$dir/libcat89.a" ${HIGHS_LIBS:--lhighs} -o "$dir/test_optimization"
     "$dir/test_optimization"
+    # shellcheck disable=SC2086
+    link -DCAT89_TEST_HIGHS -Iinclude -Itest test/unit/test_networkopt.c "$dir/libcat89.a" ${HIGHS_LIBS:--lhighs} -o "$dir/test_networkopt"
+    "$dir/test_networkopt"
 fi
 printf 'Extension verification completed: compiler=%s standard=%s\n' "$cc" "$std"

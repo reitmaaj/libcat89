@@ -25,3 +25,4 @@ wiring              standard
 optimization        standard
 openopt             standard    optimization
 solver_highs        optional    optimization
+networkopt          standard    optimization
