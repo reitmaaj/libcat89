@@ -75,7 +75,12 @@ static void test_family(void)
     size_t result[3];
     size_t i;
     fault_allocator fault = {0, 0, 0};
-    cat89_allocator allocator = {&fault, fault_alloc, fault_realloc, fault_free};
+    cat89_allocator allocator;
+
+    allocator.ctx = &fault;
+    allocator.alloc = fault_alloc;
+    allocator.realloc = fault_realloc;
+    allocator.free = fault_free;
 
     T_STATUS(cat89_finset_category_new(NULL, &c, NULL), CAT89_OK);
     T_STATUS(cat89_finset_obj(c, 2, &two), CAT89_OK);
