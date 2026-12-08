@@ -138,11 +138,11 @@ std::vector<double> evaluate(const cat89_game_problem *p, const State &s)
     return v;
 }
 
-class Evaluator final : public algorithms::Evaluator
+class AdapterEvaluator final : public algorithms::Evaluator
 {
     const cat89_game_problem *problem_;
 public:
-    explicit Evaluator(const cat89_game_problem *p) : problem_(p) {}
+    explicit AdapterEvaluator(const cat89_game_problem *p) : problem_(p) {}
     std::vector<double> Evaluate(const State &s) override
     { return evaluate(problem_, s); }
     ActionsAndProbs Prior(const State &s) override
@@ -197,7 +197,7 @@ cat89_status run(void *ctx, const cat89_game_problem *p,
         bool exact = false;
         if (mcts)
         {
-            auto evaluator = std::make_shared<Evaluator>(p);
+            auto evaluator = std::make_shared<AdapterEvaluator>(p);
             algorithms::MCTSBot bot(*game, evaluator, 1.4142135623730951,
                 static_cast<int>(o->simulations), 64, false,
                 static_cast<int>(o->seed), false);
@@ -237,12 +237,12 @@ cat89_status run(void *ctx, const cat89_game_problem *p,
 }
 }
 
-extern "C" cat89_status cat89_game_openspiel_alphabeta(void *ctx,
+extern "C" cat89_status cat89_game_search_openspiel_alphabeta(void *ctx,
     const cat89_game_problem *p, const cat89_game_search_options *o,
     cat89_game_search_result *r)
 { return run(ctx, p, o, r, false); }
 
-extern "C" cat89_status cat89_game_openspiel_mcts(void *ctx,
+extern "C" cat89_status cat89_game_search_openspiel_mcts(void *ctx,
     const cat89_game_problem *p, const cat89_game_search_options *o,
     cat89_game_search_result *r)
 { return run(ctx, p, o, r, true); }

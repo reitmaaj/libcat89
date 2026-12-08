@@ -8,3 +8,17 @@ MCTS uses uniform priors and a 64 MiB soft tree-memory target. No hard time,
 memory or node budget; only depth or simulations respectively.
 Configure OPENSPIEL_CXXFLAGS and OPENSPIEL_LIBS for your local installation.
 Run just test-openspiel. No automatic dependency downloads.
+
+Alternatively, build against the upstream source targets, without linking all
+built-in games. Prepare the checkout using the upstream install.sh with
+OPEN_SPIEL_INSTALL_SYSTEM_DEPS=0 and optional dependencies disabled first.
+
+    cmake -S extensions/game_search_openspiel -B build/openspiel \
+      -DOPENSPIEL_SOURCE=/absolute/path/to/open_spiel
+    cmake --build build/openspiel --target cat89_test_game -j2
+    ctest --test-dir build/openspiel -R '^cat89_game_openspiel$' --output-on-failure
+
+The game descriptor/context and root state remain borrowed during synchronous
+search. State callbacks must be deterministic and side-effect-free apart
+from allocation. The initial/child callback returns an independently owned
+immutable snapshot. The C++ adapter shares immutable snapshots across clones.

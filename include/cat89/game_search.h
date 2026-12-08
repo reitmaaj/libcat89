@@ -1,6 +1,7 @@
 #ifndef CAT89_GAME_SEARCH_H
 #define CAT89_GAME_SEARCH_H
 
+#include <cat89.h>
 #include <cat89/game.h>
 
 #ifdef __cplusplus

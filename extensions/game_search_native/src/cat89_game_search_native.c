@@ -82,7 +82,7 @@ static cat89_status visit(search *q, const cat89_game_state *s,
     return st;
 }
 
-cat89_status cat89_game_native_alphabeta(void *ctx,
+cat89_status cat89_game_search_native_alphabeta(void *ctx,
     const cat89_game_problem *p, const cat89_game_search_options *o,
     cat89_game_search_result *r)
 {
