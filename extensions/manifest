@@ -26,3 +26,4 @@ optimization        standard
 openopt             standard    optimization
 solver_highs        optional    optimization
 networkopt          standard    optimization
+polyrel             standard    openopt

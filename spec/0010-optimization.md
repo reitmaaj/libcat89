@@ -15,8 +15,9 @@ claims, not exact certificates. Tolerance applies in original units.
 The standard openopt extension glues models through equalities of
 designated boundary variables, retaining both copies as an extended
 formulation of the pushout identification. Objectives sum, with matching
-senses required. Zero ports is disjoint sum. This is not a categorical
-equality capability or a complete decorated-cospan backend yet.
+senses required. Zero ports is disjoint sum. Boundary-aware open models add owned input/output maps, identity, serial
+composition and tensor. Equality is denotational; no structural equality
+capability is claimed.
 
 The optional solver_highs extension translates sparse row-major LP/MILP
 models through the HiGHS C API, with per-call solver contexts. No HiGHS
@@ -24,7 +25,7 @@ header or library is required by standard builds. It rejects unsupported
 coefficient ranges rather than permitting silent solver truncation.
 The adapter deliberately uses a conservative INT_MAX dimension limit.
 The provider reports numerical outcomes and independently checked primal
-witnesses; duals, certificates, termination details, warm starts, general polyhedral relation categories and rewrite
+witnesses; duals, certificates, termination details, warm starts, standalone matrix categories and rewrite
 formulation helpers remain future increments.
 
 Build and test:
@@ -53,3 +54,12 @@ continuous auxiliary y = Bx by linear equality rows and penalize y^2.
 This avoids accepting an unchecked indefinite Hessian. HiGHS receives
 the diagonal Hessian in sparse triangular format; MIQP is explicitly
 unsupported. LP and MILP remain unchanged.
+
+## Polyhedral relations and affine maps
+
+polyrel constructs zero-objective continuous feasibility models with
+ordered boundaries. Composition is existential conjunction via openopt;
+projection leaves intermediate variables hidden. Sparse affine graphs
+represent y = Ax + b; linear graphs use zero offsets. Membership fixes
+boundary coordinates and produces a solver-independent feasibility model.
+No quantifier elimination or exact numerical relation equality is claimed.
