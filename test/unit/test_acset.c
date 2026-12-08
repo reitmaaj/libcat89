@@ -76,7 +76,7 @@ static void graph(cat89_constraint_solver solver)
 static void equations(void)
 {
     cat89_presentation_edge edge = {0, 0};
-    size_t path[2] = {0, 0};
+    static size_t path[2] = {0, 0};
     cat89_presentation_equation equation = {{0, 2, path}, {0, 0, NULL}};
     cat89_presentation *p = NULL;
     cat89_category *c = NULL;

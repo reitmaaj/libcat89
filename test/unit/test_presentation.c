@@ -6,11 +6,11 @@ int cat89_test_failures = 0;
 static void equations(void)
 {
     cat89_presentation_edge graph[3] = {{0, 1}, {1, 0}, {0, 0}};
-    size_t fg[] = {0, 1};
-    size_t gf[] = {1, 0};
-    size_t hh[] = {2, 2};
-    size_t h[] = {2};
-    size_t context[] = {2, 0, 1, 2};
+    static size_t fg[] = {0, 1};
+    static size_t gf[] = {1, 0};
+    static size_t hh[] = {2, 2};
+    static size_t h[] = {2};
+    static size_t context[] = {2, 0, 1, 2};
     cat89_presentation_equation eq[2] = {
         {{0, 2, fg}, {0, 0, NULL}},
         {{1, 2, gf}, {1, 0, NULL}}};
@@ -48,9 +48,9 @@ static void equations(void)
 static void finite_search(void)
 {
     cat89_presentation_edge graph[3] = {{0, 0}, {0, 0}, {0, 0}};
-    size_t a[] = {0};
-    size_t b[] = {1};
-    size_t c[] = {2};
+    static size_t a[] = {0};
+    static size_t b[] = {1};
+    static size_t c[] = {2};
     cat89_presentation_equation eq = {{0, 1, a}, {0, 1, b}};
     cat89_presentation_path target = {0, 1, c};
     cat89_presentation_result result;
@@ -73,8 +73,8 @@ static void finite_search(void)
 static void category(void)
 {
     cat89_presentation_edge graph[2] = {{0, 1}, {1, 2}};
-    size_t f[] = {0};
-    size_t g[] = {1};
+    static size_t f[] = {0};
+    static size_t g[] = {1};
     cat89_presentation_path a = {0, 1, f};
     cat89_presentation_path b = {1, 1, g};
     cat89_presentation_path path;

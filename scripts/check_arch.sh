@@ -1,4 +1,5 @@
-#!/bin/sh -eu
+#!/bin/sh
+set -eu
 # check_arch.sh - architecture / ABI hygiene gates (W7).
 #
 # Hard failures:

@@ -1,4 +1,5 @@
-#!/bin/sh -eu
+#!/bin/sh
+set -eu
 # Self-contained verification of the extension branch using a C toolchain.
 # CC=clang CSTD=c23 sh scripts/verify-extension.sh
 # WITH_Z3=1 SANITIZE=1 sh scripts/verify-extension.sh

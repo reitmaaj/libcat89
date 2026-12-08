@@ -1,4 +1,5 @@
-#!/bin/sh -eu
+#!/bin/sh
+set -eu
 cd "$(dirname "$0")/.."
 resolve() {
     awk -v profile="$1" -v requested="${2:-}" -f scripts/resolve-extensions.awk "$3"
