@@ -1,7 +1,11 @@
 /* cat89_thin.c - thin category derived from a preorder. */
 
-#include "cat89_priv.h"
+#include <cat89/extension.h>
+#include <limits.h>
+#include <string.h>
 #include <cat89/thin.h>
+
+static const char thin_token = 0;
 
 struct thin_obj
 {
@@ -76,7 +80,7 @@ static cat89_status mor_make(struct thin_ctx *tc, const struct thin_obj *dom,
 {
     struct thin_mor *m;
 
-    m = cat89_priv_alloc(&tc->allocator, sizeof(*m));
+    m = cat89_extension_alloc(&tc->allocator, sizeof(*m));
     if (m == NULL)
     {
         return CAT89_NOMEM;
@@ -123,7 +127,7 @@ static cat89_status thin_retain_cb(void *ctx, cat89_mor *mor)
 
     (void)ctx;
     m = (struct thin_mor *)mor;
-    st = cat89_priv_ref_inc(&m->refs);
+    st = cat89_extension_ref_inc(&m->refs);
     return st;
 }
 
@@ -131,7 +135,7 @@ static int thin_mor_drop(struct thin_mor *m)
 {
     int dropped;
 
-    dropped = cat89_priv_ref_dec(&m->refs);
+    dropped = cat89_extension_ref_dec(&m->refs);
     return dropped;
 }
 
@@ -164,7 +168,7 @@ static void thin_mor_unlink(struct thin_ctx *tc, struct thin_mor *m)
 static void thin_mor_dispose(struct thin_ctx *tc, struct thin_mor *m)
 {
     thin_mor_unlink(tc, m);
-    cat89_priv_free(&tc->allocator, m);
+    cat89_extension_free(&tc->allocator, m);
 }
 
 static void thin_release_cb(void *ctx, cat89_mor *mor)
@@ -186,7 +190,7 @@ static struct thin_obj *thin_free_one(struct thin_ctx *tc, struct thin_obj *o)
     struct thin_obj *next;
 
     next = o->next;
-    cat89_priv_free(&tc->allocator, o);
+    cat89_extension_free(&tc->allocator, o);
     return next;
 }
 
@@ -200,7 +204,7 @@ static void thin_destroy_cb(void *ctx)
     {
         o = thin_free_one(tc, o);
     }
-    cat89_priv_free(&tc->allocator, tc);
+    cat89_extension_free(&tc->allocator, tc);
 }
 
 static int thin_owns_obj_cb(void *ctx, const cat89_obj *obj)
@@ -281,7 +285,7 @@ cat89_status cat89_thin_category_new(const cat89_thin_ops *ops, void *ctx,
 
     actual = resolve_alloc(allocator);
 
-    tc = cat89_priv_alloc(actual, sizeof(*tc));
+    tc = cat89_extension_alloc(actual, sizeof(*tc));
     if (tc == NULL)
     {
         return CAT89_NOMEM;
@@ -293,10 +297,11 @@ cat89_status cat89_thin_category_new(const cat89_thin_ops *ops, void *ctx,
     tc->live_mors = NULL;
     tc->category = NULL;
 
-    st = cat89_category_new(&thin_ops, tc, actual, &tc->category);
+    st = cat89_extension_category_new(&thin_ops, tc, &thin_token, actual,
+                                      &tc->category);
     if (st != CAT89_OK)
     {
-        cat89_priv_free(actual, tc);
+        cat89_extension_free(actual, tc);
         return st;
     }
     *out_category = tc->category;
@@ -322,8 +327,16 @@ cat89_status cat89_thin_obj(cat89_category *category, const void *value,
     {
         return CAT89_INVALID;
     }
-    tc = cat89_priv_category_ctx(category);
-    o = cat89_priv_alloc(&tc->allocator, sizeof(*o));
+    {
+        void *ctx = NULL;
+        if (cat89_extension_category_context(category, &thin_token, &ctx) !=
+            CAT89_OK || ctx == NULL)
+        {
+            return CAT89_INVALID;
+        }
+        tc = ctx;
+    }
+    o = cat89_extension_alloc(&tc->allocator, sizeof(*o));
     if (o == NULL)
     {
         return CAT89_NOMEM;
@@ -361,7 +374,19 @@ cat89_status cat89_thin_mor(cat89_category *category, const cat89_obj *a,
     {
         return CAT89_INVALID;
     }
-    tc = cat89_priv_category_ctx(category);
+    {
+        void *ctx = NULL;
+        if (cat89_extension_category_context(category, &thin_token, &ctx) !=
+            CAT89_OK || ctx == NULL)
+        {
+            return CAT89_INVALID;
+        }
+        tc = ctx;
+    }
+    if (!cat89_owns_obj(category, a) || !cat89_owns_obj(category, b))
+    {
+        return CAT89_INVALID;
+    }
     da = obj_ptr(a);
     db = obj_ptr(b);
 

@@ -4,6 +4,7 @@
 /* cat89_priv.h - private shared helpers. Not installed. */
 
 #include <cat89.h>
+#include <cat89/extension.h>
 #include <limits.h>
 #include <stddef.h>
 #include <string.h>
@@ -22,13 +23,7 @@ cat89_status cat89_priv_size_mul(size_t a, size_t b, size_t *out);
 /* Checked growing vector of fixed-size elements. Growth allocates a new
  * buffer, copies and frees the old one, so a failed push leaves the vector
  * unchanged. The caller supplies the allocator on every mutating call. */
-typedef struct cat89_priv_vec
-{
-    void *data;
-    size_t len;
-    size_t cap;
-    size_t elem;
-} cat89_priv_vec;
+typedef cat89_extension_vec cat89_priv_vec;
 
 void cat89_priv_vec_init(cat89_priv_vec *vec, size_t elem);
 

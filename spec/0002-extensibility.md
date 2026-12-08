@@ -47,3 +47,12 @@ implementations only. A matching token does not establish mathematical equality.
 
 The extension interface must not introduce mandatory equality, enumeration,
 finite models, symbolic terms, or external dependencies into the core.
+
+## Shared backend support
+
+Extension implementations can use checked size arithmetic, reference counts,
+allocator wrappers and a small storage vector via cat89/extension.h. The
+existing internal implementation supplies these operations; there is no
+duplicate allocator or private-header dependency. Free and thin backends
+now use explicit private backend tokens. Thin backend helper operations
+reject foreign categories and foreign objects before interpreting payloads.

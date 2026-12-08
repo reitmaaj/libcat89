@@ -4,12 +4,12 @@
 # extensions; legacy backends still reside under src during migration.
 case "${1:-standard}" in
     core)
-        for name in alloc core enum eq status util; do
+        for name in alloc core enum eq extension status util; do
             printf '%s\n' "src/cat89_$name.c"
         done
         ;;
     standard)
-        for file in src/*.c extensions/fixpoint/src/*.c; do
+        for file in src/*.c extensions/fixpoint/src/*.c extensions/free/src/*.c extensions/thin/src/*.c; do
             [ -f "$file" ] || exit 1
             printf '%s\n' "$file"
         done

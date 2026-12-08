@@ -1,5 +1,6 @@
 #include <cat89/extension.h>
 #include <test.h>
+#include <limits.h>
 
 int cat89_test_failures = 0;
 
@@ -139,10 +140,65 @@ static void test_invalid_and_null_context(void)
     cat89_category_release(c);
 }
 
+static void test_storage(void)
+{
+    cat89_extension_vec vec;
+    unsigned long refs = 1;
+    size_t result = 123;
+    size_t i;
+    size_t *value;
+
+    T_STATUS(cat89_extension_ref_inc(&refs), CAT89_OK);
+    T_EQ_UL(refs, 2);
+    T_ASSERT(!cat89_extension_ref_dec(&refs));
+    T_ASSERT(cat89_extension_ref_dec(&refs));
+    T_STATUS(cat89_extension_ref_inc(&refs), CAT89_INVALID);
+    T_ASSERT(!cat89_extension_ref_dec(&refs));
+    refs = ULONG_MAX;
+    T_STATUS(cat89_extension_ref_inc(&refs), CAT89_INVALID);
+    T_EQ_UL(refs, ULONG_MAX);
+
+    T_STATUS(cat89_extension_size_add((size_t)-1, 1, &result),
+             CAT89_NOMEM);
+    T_EQ_UL(result, 123);
+    T_STATUS(cat89_extension_size_mul((size_t)-1, 2, &result),
+             CAT89_NOMEM);
+    T_EQ_UL(result, 123);
+    T_STATUS(cat89_extension_size_add(3, 5, &result), CAT89_OK);
+    T_EQ_UL(result, 8);
+    T_STATUS(cat89_extension_size_mul(3, 5, &result), CAT89_OK);
+    T_EQ_UL(result, 15);
+    T_STATUS(cat89_extension_size_add(0, 0, NULL), CAT89_INVALID);
+
+    cat89_extension_vec_init(&vec, sizeof(size_t));
+    T_ASSERT(cat89_extension_vec_at(&vec, 0) == NULL);
+    for (i = 0; i < 64; ++i)
+    {
+        T_STATUS(cat89_extension_vec_push(&vec, NULL, &i), CAT89_OK);
+    }
+    T_EQ_UL(vec.len, 64);
+    for (i = 0; i < 64; ++i)
+    {
+        value = cat89_extension_vec_at(&vec, i);
+        T_ASSERT(value != NULL);
+        if (value != NULL)
+        {
+            T_EQ_UL(*value, i);
+        }
+    }
+    T_ASSERT(cat89_extension_vec_at(&vec, 64) == NULL);
+    T_STATUS(cat89_extension_vec_push(&vec, NULL, NULL), CAT89_INVALID);
+    cat89_extension_vec_free(&vec, NULL);
+    T_EQ_UL(vec.len, 0);
+    T_ASSERT(vec.data == NULL);
+    cat89_extension_vec_free(&vec, NULL);
+}
+
 int main(void)
 {
     T_START();
     test_tokens();
     test_invalid_and_null_context();
+    test_storage();
     return T_END() ? 0 : 1;
 }
