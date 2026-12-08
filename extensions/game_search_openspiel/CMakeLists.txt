@@ -20,10 +20,10 @@ add_library(cat89_game STATIC
     "${CAT89_ROOT}/extensions/game_search/src/cat89_game_search.c"
     "${CAT89_ROOT}/extensions/game_search_native/src/cat89_game_search_native.c")
 target_include_directories(cat89_game PUBLIC "${CAT89_ROOT}/include")
-set_target_properties(cat89_game PROPERTIES C_STANDARD 90 C_STANDARD_REQUIRED ON C_EXTENSIONS OFF)
+set_target_properties(cat89_game PROPERTIES C_STANDARD 90 C_STANDARD_REQUIRED ON C_EXTENSIONS OFF POSITION_INDEPENDENT_CODE ON)
 target_compile_options(cat89_game PRIVATE -pedantic-errors -Wall -Wextra -Werror
     -Wconversion -Wsign-conversion -Wstrict-prototypes -Wmissing-prototypes)
-add_library(cat89_game_openspiel STATIC src/cat89_game_search_openspiel.cpp)
+add_library(cat89_game_openspiel SHARED src/cat89_game_search_openspiel.cpp)
 target_compile_features(cat89_game_openspiel PRIVATE cxx_std_20)
 target_include_directories(cat89_game_openspiel SYSTEM PRIVATE
     "${OPENSPIEL_SOURCE}"

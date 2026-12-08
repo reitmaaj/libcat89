@@ -268,12 +268,12 @@ int main(void)
         assert(cat89_game_search(&p, cat89_game_search_openspiel_mcts, NULL,
                                  &o, &r) == CAT89_OK);
         assert(r.action == 0 && r.has_value && !r.exact);
-        assert(r.has_simulations && r.simulations == 32);
+        assert(r.has_simulations && r.simulations >= 2 && r.simulations <= 32);
         o.mcts_puct = 1;
         o.mcts_exploration = 2.0;
         assert(cat89_game_search(&p, cat89_game_search_openspiel_mcts, NULL,
                                  &o, &r) == CAT89_OK);
-        assert(r.action == 0 && r.has_simulations && r.simulations == 32);
+        assert(r.action == 0 && r.has_simulations && r.simulations >= 2 && r.simulations <= 32);
         assert(f.live == 0 && root.pile == 1);
     }
 #endif

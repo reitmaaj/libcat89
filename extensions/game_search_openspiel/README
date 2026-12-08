@@ -23,3 +23,8 @@ The game descriptor/context and root state remain borrowed during synchronous
 search. State callbacks must be deterministic and side-effect-free apart
 from allocation. The initial/child callback returns an independently owned
 immutable snapshot. The C++ adapter shares immutable snapshots across clones.
+
+The CMake build produces libcat89_game_openspiel.so on Linux; callers such
+as Petrell can link the C ABI without needing upstream C++ headers. Reported
+MCTS simulations are completed simulations, which can fall below the limit
+when OpenSpiel proves the root or no further exploration is required.
