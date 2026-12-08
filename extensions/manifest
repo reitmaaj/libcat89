@@ -21,3 +21,4 @@ finrel              standard    finset
 fincospan           standard    finset
 gat                 standard
 wiring              standard
+finset_transition   standard    finset
