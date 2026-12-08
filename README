@@ -196,3 +196,7 @@ against the original composition equation.
 General finite-diagram constructive limits and colimits are available via
 cat89/construct.h and cat89/finset_construct.h. The specialized indexed
 pullback remains available independently.
+
+General monoidal structures now accept associator and unitor isomorphism
+providers. Local triangle and pentagon checkers complement the strict laws.
+The existing symmetric wrapper still requires a strict monoidal structure.

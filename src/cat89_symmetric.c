@@ -27,6 +27,10 @@ cat89_status cat89_symmetric_new(cat89_monoidal *m,
     {
         return CAT89_INVALID;
     }
+    if (!cat89_monoidal_is_strict(m))
+    {
+        return CAT89_NOT_SUPPORTED;
+    }
     if (allocator == NULL)
     {
         allocator = cat89_allocator_default();
