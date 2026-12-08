@@ -30,7 +30,7 @@ formulation helpers remain future increments.
 
 Build and test:
 - just test
-- HIGHS_CFLAGS="-I/path/to/highs" HIGHS_LIBS="-L/path/to/lib -lhighs" just test-highs
+- HIGHS_CFLAGS="-isystem /path/to/highs" HIGHS_LIBS="-L/path/to/lib -lhighs" just test-highs
 - WITH_HIGHS=1 HIGHS_CFLAGS=... HIGHS_LIBS=... sh scripts/verify-extension.sh
 
 See https://ergo-code.github.io/HiGHS/stable/interfaces/c_api/.

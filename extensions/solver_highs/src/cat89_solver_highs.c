@@ -1,5 +1,5 @@
 #include <cat89/solver_highs.h>
-#include <highs_c_api.h>
+#include <interfaces/highs_c_api.h>
 
 #include <limits.h>
 #include <stdlib.h>
@@ -232,6 +232,14 @@ static cat89_status extract(void *h, double *x, cat89_opt_result *result)
 {
     HighsInt status = Highs_getModelStatus(h);
     HighsInt primal;
+    if (status == kHighsModelStatusLoadError ||
+        status == kHighsModelStatusModelError ||
+        status == kHighsModelStatusPresolveError ||
+        status == kHighsModelStatusSolveError ||
+        status == kHighsModelStatusPostsolveError)
+    {
+        return CAT89_CALLBACK;
+    }
     if (status == kHighsModelStatusInfeasible)
     {
         *result = CAT89_OPT_INFEASIBLE;

@@ -37,7 +37,7 @@ build() {
         name=$(basename "$f" .c)
         case "$f" in
             extensions/solver_z3/*) extra=${Z3_CFLAGS:-} ;;
-            extensions/solver_highs/*) extra=${HIGHS_CFLAGS:--I/usr/include/highs} ;;
+            extensions/solver_highs/*) extra=${HIGHS_CFLAGS:--isystem /usr/include/highs} ;;
             *) extra="" ;;
         esac
         # shellcheck disable=SC2086

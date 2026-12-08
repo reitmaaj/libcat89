@@ -24,13 +24,15 @@ static void test_validation(void)
     cat89_opt_variable v = {{1, 1, 0.0, 4.0}, 2.0, 1};
     size_t col = 0;
     double coefficient = 1.0;
-    cat89_opt_row row = {{1, 1, 1.0, 3.0}, 1, &col, &coefficient};
+    cat89_opt_row row = {{1, 1, 1.0, 3.0}, 1, NULL, NULL};
     double x = 2.0;
     double value = 99.0;
     double candidate = 3.0;
     cat89_opt_result result;
     size_t id;
     int valid;
+    row.columns = &col;
+    row.values = &coefficient;
     T_STATUS(cat89_opt_new(NULL, CAT89_OPT_MAXIMIZE, 5.0, &p), CAT89_OK);
     T_STATUS(cat89_opt_add_variable(p, &v, &id), CAT89_OK);
     T_EQ_UL(id, 0);
@@ -97,7 +99,7 @@ static void test_highs_family(void)
     size_t columns[4] = {0, 1, 2, 3};
     double costs[4] = {2.0, 3.0, 4.0, 5.0};
     double coefficients[4] = {1.0, 3.0, 2.0, 4.0};
-    cat89_opt_row r = {{0, 1, 0.0, 0.0}, 4, columns, coefficients};
+    cat89_opt_row r = {{0, 1, 0.0, 0.0}, 4, NULL, NULL};
     cat89_opt_result result;
     double x[4];
     double value;
@@ -108,6 +110,8 @@ static void test_highs_family(void)
     size_t i;
     size_t id;
     unsigned budget;
+    r.columns = columns;
+    r.values = coefficients;
     for (budget = 0; budget <= 10; ++budget)
     {
         T_STATUS(cat89_opt_new(NULL, CAT89_OPT_MAXIMIZE, 0.0, &p), CAT89_OK);
@@ -150,10 +154,12 @@ static void test_highs_lp(void)
     cat89_opt_variable v = {{1, 0, 0.0, 0.0}, 1.0, 0};
     size_t id;
     double coefficient = 2.0;
-    cat89_opt_row r = {{0, 1, 0.0, 5.0}, 1, &id, &coefficient};
+    cat89_opt_row r = {{0, 1, 0.0, 5.0}, 1, NULL, NULL};
     cat89_opt_result result;
     double x;
     double value;
+    r.columns = &id;
+    r.values = &coefficient;
     T_STATUS(cat89_opt_new(NULL, CAT89_OPT_MAXIMIZE, 0.0, &p), CAT89_OK);
     T_STATUS(cat89_opt_add_variable(p, &v, &id), CAT89_OK);
     T_STATUS(cat89_opt_solve(p, cat89_solver_highs_run, NULL, NULL,

@@ -78,8 +78,10 @@ static cat89_status append_equalities(cat89_opt_problem *p, size_t n,
     size_t i;
     size_t columns[2];
     const double values[2] = {1.0, -1.0};
-    cat89_opt_row row = {{1, 1, 0.0, 0.0}, 2, columns, values};
+    cat89_opt_row row = {{1, 1, 0.0, 0.0}, 2, NULL, NULL};
     cat89_status s;
+    row.columns = columns;
+    row.values = values;
     for (i = 0; i < n; ++i)
     {
         columns[0] = l[i];

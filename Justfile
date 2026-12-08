@@ -1,7 +1,7 @@
 CC := env_var_or_default("CC", "cc")
 Z3_CFLAGS := env_var_or_default("Z3_CFLAGS", "")
 Z3_LIBS := env_var_or_default("Z3_LIBS", "-lz3")
-HIGHS_CFLAGS := env_var_or_default("HIGHS_CFLAGS", "-I/usr/include/highs")
+HIGHS_CFLAGS := env_var_or_default("HIGHS_CFLAGS", "-isystem /usr/include/highs")
 HIGHS_LIBS := env_var_or_default("HIGHS_LIBS", "-lhighs")
 GREEN := env_var_or_default("GREEN", "../green/.agent/tmp/build/green")
 STRICT := "-std=c89 -pedantic-errors -Wall -Wextra -Werror -Wconversion -Wsign-conversion -Wstrict-prototypes -Wmissing-prototypes -Wold-style-definition -Wundef -Wshadow -Wformat=2 -Wno-long-long"
