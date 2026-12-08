@@ -15,7 +15,8 @@ mkdir -p "$(dirname "$out")"
 
 printf '[\n' > "$out"
 sep=""
-for path in $(cd "$root" && sh scripts/source-files standard); do
+sources=$(cd "$root" && sh scripts/source-files standard) || exit 1
+for path in $sources; do
     f="$root/$path"
     [ -e "$f" ] || continue
     printf '%s  {\n    "directory": "%s",\n    "command": "%s -c -I%s/include -o /dev/null %s",\n    "file": "%s"\n  }\n' \

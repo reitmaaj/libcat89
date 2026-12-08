@@ -1,0 +1,10 @@
+# name              profile     dependencies (public interfaces)
+finite              standard
+free                standard
+thin                standard
+shape               standard    finite
+findlim             standard    shape
+finset              standard    shape
+span                standard    finset
+reachability        standard    finset
+fixpoint            standard

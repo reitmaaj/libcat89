@@ -163,6 +163,18 @@ remain unchanged.
     just test-core
     make PROFILE=core test
 
-See spec/0002-extensibility.md for the staged migration. The standard
-build still includes legacy concrete implementations in src/ until they
-are migrated. No solver dependency has been introduced.
+See spec/0002-extensibility.md for the staged migration. All concrete v2 backends now reside under extensions/. Public include paths
+remain unchanged. The manifest declares standard/optional extensions and
+their dependencies; a resolver rejects missing dependencies and cycles.
+
+    make PROFILE=foundation build
+    make PROFILE=foundation test
+    make EXTENSIONS="finset span" build
+    just extension-layout
+    just build-full
+
+Standard, core, foundation, selected and full builds use distinct archive
+locations, except that the standard build retains build/libcat89.a. The
+foundation and selected tests link every object to detect unresolved
+dependencies; the full bundled regression suite remains just test.
+No solver dependency has been introduced.

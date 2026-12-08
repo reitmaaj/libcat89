@@ -8,12 +8,14 @@ STRICT := "-std=c89 -pedantic-errors -Wall -Wextra -Werror -Wconversion -Wsign-c
 # Compile every library translation unit and archive build/libcat89.a.
 build:
 	mkdir -p build
-	@for f in $(sh scripts/source-files standard); do \
+	@sources=$(sh scripts/source-files standard) || exit 1; \
+	for f in $sources; do \
 	    name=$(basename "$f" .c); \
 	    {{CC}} {{STRICT}} -Iinclude -Isrc -c "$f" -o "build/$name.o" || exit 1; \
 	done
 	rm -f build/libcat89.a
-	@objs=""; for f in $(sh scripts/source-files standard); do \
+	@sources=$(sh scripts/source-files standard) || exit 1; \
+	objs=""; for f in $sources; do \
 	    name=$(basename "$f" .c); \
 	    objs="$objs build/$name.o"; \
 	done; \
@@ -25,7 +27,8 @@ build:
 build-test: build
 	mkdir -p build/test
 	rm -f build/test/*.o
-	@for f in $(sh scripts/source-files standard); do \
+	@sources=$(sh scripts/source-files standard) || exit 1; \
+	for f in $sources; do \
 	    name=$(basename "$f" .c); \
 	    {{CC}} {{STRICT}} -DCAT89_TESTING -Iinclude -Isrc -c "$f" -o "build/test/$name.o" || exit 1; \
 	done
@@ -67,7 +70,7 @@ unit: fixtures build-test
 	done
 
 # Run every test (smoke runs first, then the unit suite).
-test: smoke unit
+test: smoke unit extension-layout
 
 # Generate the GCC and Clang compilation databases, then run the green matrix.
 green:
@@ -89,7 +92,8 @@ lint:
 	    shellcheck -s sh "$f" || exit 1; \
 	    shellcheck -s bash "$f" || exit 1; \
 	done
-	@for f in $(sh scripts/source-files standard) src/*.h extensions/*/src/*.h include/cat89.h include/cat89/*.h test/*.c test/unit/*.c test/fixtures/*.c test/*.h; do \
+	@sources=$(sh scripts/source-files standard) || exit 1; \
+	for f in $sources src/*.h extensions/*/src/*.h include/cat89.h include/cat89/*.h test/*.c test/unit/*.c test/fixtures/*.c test/*.h; do \
 	    [ -e "$f" ] || continue; \
 	    clang-format --dry-run --Werror "$f" || { echo "needs formatting: $f"; exit 1; }; \
 	done
@@ -101,7 +105,8 @@ arch: build
 
 # Rewrite sources to canonical formatting.
 format:
-	@for f in $(sh scripts/source-files standard) src/*.h extensions/*/src/*.h include/cat89.h include/cat89/*.h test/*.c test/unit/*.c test/fixtures/*.c test/*.h; do \
+	@sources=$(sh scripts/source-files standard) || exit 1; \
+	for f in $sources src/*.h extensions/*/src/*.h include/cat89.h include/cat89/*.h test/*.c test/unit/*.c test/fixtures/*.c test/*.h; do \
 	    [ -e "$f" ] || continue; \
 	    clang-format -i "$f"; \
 	done
@@ -118,12 +123,14 @@ doctor:
 # Build and run the whole suite under ASan + UBSan + LSan (fail on any issue).
 sanitize:
 	mkdir -p build-san
-	@for f in $(sh scripts/source-files standard); do \
+	@sources=$(sh scripts/source-files standard) || exit 1; \
+	for f in $sources; do \
 	    name=$(basename "$f" .c); \
 	    {{CC}} {{STRICT}} -DCAT89_TESTING -fsanitize=address,undefined -fno-omit-frame-pointer -g -Iinclude -Isrc -c "$f" -o "build-san/$name.o" || exit 1; \
 	done
 	rm -f build-san/libcat89.a
-	@objs=""; for f in $(sh scripts/source-files standard); do \
+	@sources=$(sh scripts/source-files standard) || exit 1; \
+	objs=""; for f in $sources; do \
 	    name=$(basename "$f" .c); \
 	    objs="$objs build-san/$name.o"; \
 	done; \
@@ -162,12 +169,14 @@ error-convention:
 # End-to-end transport inference benchmark, separate optimized archive.
 bench-build:
 	mkdir -p build/bench
-	@for f in $(sh scripts/source-files standard); do \
+	@sources=$(sh scripts/source-files standard) || exit 1; \
+	for f in $sources; do \
 	    name=$(basename "$f" .c); \
 	    {{CC}} {{STRICT}} -O2 -Iinclude -Isrc -c "$f" -o "build/bench/$name.o" || exit 1; \
 	done
 	rm -f build/bench/libcat89.a
-	@objs=""; for f in $(sh scripts/source-files standard); do \
+	@sources=$(sh scripts/source-files standard) || exit 1; \
+	objs=""; for f in $sources; do \
 	    name=$(basename "$f" .c); \
 	    objs="$objs build/bench/$name.o"; \
 	done; ar rcs build/bench/libcat89.a $objs
@@ -204,3 +213,42 @@ build-core:
 test-core: build-core
 	{{CC}} {{STRICT}} -Iinclude -Itest -o build/core/test_extension test/unit/test_extension.c build/core/libcat89.a
 	./build/core/test_extension
+
+# Foundation and selected profiles have independent output directories.
+build-foundation:
+	just build-profile foundation
+
+build-selected extensions:
+	just build-profile selected {{quote(extensions)}}
+
+build-full:
+	just build-profile full
+
+build-profile profile extensions="":
+	@case {{quote(profile)}} in foundation|selected|full) : ;; *) exit 1 ;; esac
+	mkdir -p build/{{profile}}
+	rm -f build/{{profile}}/*.o build/{{profile}}/libcat89.a
+	@if [ {{quote(profile)}} = selected ]; then \
+	    sources=$(sh scripts/source-files selected {{quote(extensions)}}) || exit 1; \
+	else \
+	    sources=$(sh scripts/source-files {{quote(profile)}}) || exit 1; \
+	fi; \
+	for f in $sources; do \
+	    name=$(basename "$f" .c); \
+	    {{CC}} {{STRICT}} -Iinclude -Isrc -c "$f" -o "build/{{profile}}/$name.o" || exit 1; \
+	done
+	ar rcs build/{{profile}}/libcat89.a build/{{profile}}/*.o
+
+# Link every translation unit, not just archive members pulled by the test.
+# This detects accidental unresolved dependencies on omitted extensions.
+test-foundation: build-foundation
+	{{CC}} {{STRICT}} -Iinclude -Itest -o build/foundation/test_extension test/unit/test_extension.c build/foundation/*.o
+	./build/foundation/test_extension
+
+test-selected extensions:
+	just build-selected {{quote(extensions)}}
+	{{CC}} {{STRICT}} -Iinclude -Itest -o build/selected/test_extension test/unit/test_extension.c build/selected/*.o
+	./build/selected/test_extension
+
+extension-layout:
+	sh scripts/test-extension-layout.sh

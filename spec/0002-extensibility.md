@@ -76,3 +76,15 @@ The generic predicate doctrine accepts an optional optimized join at
 construction, avoiding the previous private mutation hook. All concrete
 backends from the v2 base now reside in extensions; generic witness and
 structure implementations remain in src.
+
+## Static dependency selection
+
+extensions/manifest records extension name, standard/optional classification
+and direct dependencies. The resolver validates the entire graph and emits
+the transitive closure in dependency order, rejecting invalid names, duplicate
+entries, unknown dependencies and cycles. Core and foundation profiles do
+not compile any extension translation units. Standard selects the bundled
+standard extensions; selected builds only requested extensions and their
+dependencies; full selects all. Each profile has a separate output archive.
+A whole-object link test guards against accidental foundation-to-extension
+dependencies. Public header locations remain compatible with v2.
