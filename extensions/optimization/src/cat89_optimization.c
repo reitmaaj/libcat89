@@ -4,6 +4,12 @@
 #include <float.h>
 #include <string.h>
 
+typedef struct variable
+{
+    cat89_opt_variable linear;
+    double quadratic;
+} variable;
+
 struct cat89_opt_problem
 {
     cat89_allocator allocator;
@@ -86,7 +92,7 @@ cat89_status cat89_opt_new(const cat89_allocator *allocator,
     p->allocator = *allocator;
     p->sense = sense;
     p->offset = offset;
-    cat89_extension_vec_init(&p->variables, sizeof(cat89_opt_variable));
+    cat89_extension_vec_init(&p->variables, sizeof(variable));
     cat89_extension_vec_init(&p->rows, sizeof(cat89_opt_row));
     *out = p;
     return CAT89_OK;
@@ -115,17 +121,51 @@ cat89_status cat89_opt_add_variable(cat89_opt_problem *p,
     const cat89_opt_variable *v, size_t *out)
 {
     cat89_status s;
+    variable entry;
     if (!p || !v || !out || !bounds_valid(v->bounds) ||
         !finite_number(v->cost) || (v->integral != 0 && v->integral != 1))
     {
         return CAT89_INVALID;
     }
-    s = cat89_extension_vec_push(&p->variables, &p->allocator, v);
+    entry.linear = *v;
+    entry.quadratic = 0.0;
+    s = cat89_extension_vec_push(&p->variables, &p->allocator, &entry);
     if (s == CAT89_OK)
     {
         *out = p->variables.len - 1;
     }
     return s;
+}
+
+cat89_status cat89_opt_set_quadratic(cat89_opt_problem *p,
+    size_t i, double q)
+{
+    variable *v;
+    if (!p || i >= p->variables.len || !finite_number(q))
+    {
+        return CAT89_INVALID;
+    }
+    if ((p->sense == CAT89_OPT_MINIMIZE && q < 0.0) ||
+        (p->sense == CAT89_OPT_MAXIMIZE && q > 0.0))
+    {
+        return CAT89_DOMAIN;
+    }
+    v = cat89_extension_vec_at(&p->variables, i);
+    v->quadratic = q;
+    return CAT89_OK;
+}
+
+cat89_status cat89_opt_quadratic_at(const cat89_opt_problem *p,
+    size_t i, double *out)
+{
+    const variable *v;
+    if (!p || !out || i >= p->variables.len)
+    {
+        return CAT89_INVALID;
+    }
+    v = cat89_extension_vec_at(&p->variables, i);
+    *out = v->quadratic;
+    return CAT89_OK;
 }
 
 static cat89_status copy_array(const cat89_allocator *a, const void *src,
@@ -213,7 +253,7 @@ cat89_status cat89_opt_variable_at(const cat89_opt_problem *p, size_t i,
     {
         return CAT89_INVALID;
     }
-    *out = *(const cat89_opt_variable *)cat89_extension_vec_at(&p->variables, i);
+    *out = ((const variable *)cat89_extension_vec_at(&p->variables, i))->linear;
     return CAT89_OK;
 }
 
@@ -267,7 +307,7 @@ cat89_status cat89_opt_validate(const cat89_opt_problem *p,
 {
     size_t i;
     double sum;
-    const cat89_opt_variable *v;
+    const variable *v;
     if (!valid)
     {
         return CAT89_INVALID;
@@ -282,12 +322,16 @@ cat89_status cat89_opt_validate(const cat89_opt_problem *p,
     for (i = 0; i < count; ++i)
     {
         v = cat89_extension_vec_at(&p->variables, i);
-        if (!within(x[i], v->bounds, t) ||
-            (v->integral && !integral_within(x[i], t)))
+        if (!within(x[i], v->linear.bounds, t) ||
+            (v->linear.integral && !integral_within(x[i], t)))
         {
             return CAT89_OK;
         }
-        sum += v->cost * x[i];
+        sum += v->linear.cost * x[i];
+        if (v->quadratic != 0.0)
+        {
+            sum += (v->quadratic * x[i]) * (0.5 * x[i]);
+        }
     }
     if (finite_number(sum) && validate_rows(p, x, t))
     {

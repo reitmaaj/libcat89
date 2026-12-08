@@ -7,6 +7,7 @@ static cat89_status append_variables(cat89_opt_problem *out,
     size_t i;
     size_t id;
     cat89_opt_variable v;
+    double q;
     cat89_status s;
     for (i = 0; i < cat89_opt_variable_count(p); ++i)
     {
@@ -16,6 +17,14 @@ static cat89_status append_variables(cat89_opt_problem *out,
             return s;
         }
         s = cat89_opt_add_variable(out, &v, &id);
+        if (s == CAT89_OK)
+        {
+            s = cat89_opt_quadratic_at(p, i, &q);
+        }
+        if (s == CAT89_OK)
+        {
+            s = cat89_opt_set_quadratic(out, id, q);
+        }
         if (s != CAT89_OK)
         {
             return s;

@@ -181,11 +181,49 @@ static void test_highs_lp(void)
 }
 #endif
 
+static void test_quadratic(void)
+{
+    cat89_opt_problem *p = NULL;
+    cat89_opt_problem *q = NULL;
+    cat89_opt_problem *joined = NULL;
+    cat89_opt_variable v = {{0, 0, 0.0, 0.0}, -4.0, 0};
+    size_t id;
+    double x[2] = {2.0, 2.0};
+    double value;
+    int valid;
+#ifdef CAT89_TEST_HIGHS
+    cat89_opt_result result;
+#endif
+    T_STATUS(cat89_opt_new(NULL, CAT89_OPT_MINIMIZE, 5.0, &p), CAT89_OK);
+    T_STATUS(cat89_opt_add_variable(p, &v, &id), CAT89_OK);
+    T_STATUS(cat89_opt_set_quadratic(p, id, -2.0), CAT89_DOMAIN);
+    T_STATUS(cat89_opt_set_quadratic(p, id, 2.0), CAT89_OK);
+    T_STATUS(cat89_opt_validate(p, x, 1, 0.0, &valid, &value), CAT89_OK);
+    T_ASSERT(valid && value == 1.0);
+    T_STATUS(cat89_opt_new(NULL, CAT89_OPT_MINIMIZE, 0.0, &q), CAT89_OK);
+    T_STATUS(cat89_opt_add_variable(q, &v, &id), CAT89_OK);
+    T_STATUS(cat89_opt_set_quadratic(q, id, 2.0), CAT89_OK);
+    T_STATUS(cat89_openopt_glue(p, q, 1, &id, &id, NULL, &joined), CAT89_OK);
+    T_STATUS(cat89_opt_validate(joined, x, 2, 0.0, &valid, &value), CAT89_OK);
+    T_ASSERT(valid && value == -3.0);
+#ifdef CAT89_TEST_HIGHS
+    T_STATUS(cat89_opt_solve(joined, cat89_solver_highs_run, NULL, NULL,
+        x, 2, &result, &value), CAT89_OK);
+    T_ASSERT(result == CAT89_OPT_OPTIMAL);
+    T_ASSERT(x[0] > 1.99999 && x[0] < 2.00001);
+    T_ASSERT(x[1] > 1.99999 && x[1] < 2.00001);
+#endif
+    cat89_opt_release(joined);
+    cat89_opt_release(q);
+    cat89_opt_release(p);
+}
+
 int main(void)
 {
     T_START();
     test_validation();
     test_glue();
+    test_quadratic();
 #ifdef CAT89_TEST_HIGHS
     test_highs_family();
     test_highs_lp();

@@ -3,7 +3,7 @@
 
 #include <cat89.h>
 
-/* Sparse linear optimization, independent of finite-domain constraints.
+/* Sparse linear and convex quadratic optimization, independent of finite-domain constraints.
  * Bounds carry explicit presence flags; absent bounds are unbounded.
  * Rows contain strictly increasing column indices with nonzero finite
  * coefficients. Builders copy data and do not mutate on failure. */
@@ -64,6 +64,14 @@ cat89_status cat89_opt_new(const cat89_allocator *allocator,
 void cat89_opt_release(cat89_opt_problem *problem);
 cat89_status cat89_opt_add_variable(cat89_opt_problem *problem,
     const cat89_opt_variable *variable, size_t *out);
+/* Set a diagonal Hessian coefficient q: objective adds q*x[i]^2/2.
+ * For minimization q >= 0; for maximization q <= 0. Zero clears it.
+ * Quadratic integer models are not supported by the HiGHS provider.
+ * General convex quadratic forms can use factor rows and auxiliaries. */
+cat89_status cat89_opt_set_quadratic(cat89_opt_problem *problem,
+    size_t i, double coefficient);
+cat89_status cat89_opt_quadratic_at(const cat89_opt_problem *problem,
+    size_t i, double *out);
 cat89_status cat89_opt_add_row(cat89_opt_problem *problem,
     const cat89_opt_row *row);
 size_t cat89_opt_variable_count(const cat89_opt_problem *problem);

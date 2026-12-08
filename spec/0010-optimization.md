@@ -24,8 +24,7 @@ header or library is required by standard builds. It rejects unsupported
 coefficient ranges rather than permitting silent solver truncation.
 The adapter deliberately uses a conservative INT_MAX dimension limit.
 The provider reports numerical outcomes and independently checked primal
-witnesses; duals, certificates, termination details, warm starts, quadratic
-models, general polyhedral relation categories and rewrite
+witnesses; duals, certificates, termination details, warm starts, general polyhedral relation categories and rewrite
 formulation helpers remain future increments.
 
 Build and test:
@@ -43,3 +42,14 @@ O(nodes + arcs) time and space. Parallel arcs and self-loops are supported.
 Injective assignment lowers to a bipartite flow with unit-capacity sink
 arcs; allowed choices retain their original variable indices. Neither
 builder depends on a solver, on constraints, or on Z3.
+
+## Convex quadratic objectives
+
+The model supports diagonal Hessian coefficients with a sign invariant:
+nonnegative for minimization, nonpositive for maximization. Evaluation
+and model gluing retain the quadratic terms. General convex quadratic
+forms can be expressed using a factorization Q = B^T B: introduce a
+continuous auxiliary y = Bx by linear equality rows and penalize y^2.
+This avoids accepting an unchecked indefinite Hessian. HiGHS receives
+the diagonal Hessian in sparse triangular format; MIQP is explicitly
+unsupported. LP and MILP remain unchanged.

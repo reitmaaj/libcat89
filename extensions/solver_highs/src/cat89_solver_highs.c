@@ -25,6 +25,8 @@ typedef struct model
     double *rl;
     double *ru;
     int mip;
+    double *quadratic;
+    HighsInt qnz;
 } model;
 
 static void clear_model(model *m)
@@ -38,6 +40,7 @@ static void clear_model(model *m)
     free(m->cu);
     free(m->rl);
     free(m->ru);
+    free(m->quadratic);
 }
 
 static void *array(size_t n, size_t width)
@@ -71,8 +74,9 @@ static cat89_status allocate_model(model *m, size_t nc, size_t nr, size_t nz)
     m->cu = array(nc, sizeof(*m->cu));
     m->rl = array(nr, sizeof(*m->rl));
     m->ru = array(nr, sizeof(*m->ru));
+    m->quadratic = array(nc, sizeof(*m->quadratic));
     if (!m->start || !m->index || !m->integer || !m->value || !m->cost ||
-        !m->cl || !m->cu || !m->rl || !m->ru)
+        !m->cl || !m->cu || !m->rl || !m->ru || !m->quadratic)
     {
         return CAT89_NOMEM;
     }
@@ -114,6 +118,19 @@ static cat89_status fill_model(model *m, const cat89_opt_problem *p,
                                     kHighsVarTypeContinuous;
         m->mip |= v.integral;
         m->cost[i] = v.cost;
+        if (cat89_opt_quadratic_at(p, i, &m->quadratic[i]) != CAT89_OK)
+        {
+            return CAT89_CALLBACK;
+        }
+        a = m->quadratic[i] < 0.0 ? -m->quadratic[i] : m->quadratic[i];
+        if (a != 0.0)
+        {
+            if (a <= small || a >= large)
+            {
+                return CAT89_NOT_SUPPORTED;
+            }
+            ++m->qnz;
+        }
     }
     for (i = 0; i < (size_t)m->rows; ++i)
     {
@@ -135,7 +152,7 @@ static cat89_status fill_model(model *m, const cat89_opt_problem *p,
         }
     }
     m->start[m->rows] = (HighsInt)nz;
-    return CAT89_OK;
+    return m->mip && m->qnz ? CAT89_NOT_SUPPORTED : CAT89_OK;
 }
 
 static cat89_status prepare(model *m, const cat89_opt_problem *p, void *h)
@@ -199,6 +216,46 @@ static cat89_status configure(void *h, const cat89_opt_options *o, int mip)
     return CAT89_OK;
 }
 
+static cat89_status submit_hessian(void *h, const model *m)
+{
+    HighsInt *start;
+    HighsInt *index;
+    double *value;
+    HighsInt i;
+    HighsInt k = 0;
+    HighsInt rc;
+    if (!m->qnz)
+    {
+        return CAT89_OK;
+    }
+    start = array((size_t)m->cols + 1, sizeof(*start));
+    index = array((size_t)m->qnz, sizeof(*index));
+    value = array((size_t)m->qnz, sizeof(*value));
+    if (!start || !index || !value)
+    {
+        free(start);
+        free(index);
+        free(value);
+        return CAT89_NOMEM;
+    }
+    for (i = 0; i < m->cols; ++i)
+    {
+        start[i] = k;
+        if (m->quadratic[i] != 0.0)
+        {
+            index[k] = i;
+            value[k++] = m->quadratic[i];
+        }
+    }
+    start[m->cols] = k;
+    rc = Highs_passHessian(h, m->cols, m->qnz,
+        kHighsHessianFormatTriangular, start, index, value);
+    free(start);
+    free(index);
+    free(value);
+    return rc == kHighsStatusOk ? CAT89_OK : CAT89_CALLBACK;
+}
+
 static cat89_status submit(void *h, const model *m,
     const cat89_opt_problem *p)
 {
@@ -225,7 +282,7 @@ static cat89_status submit(void *h, const model *m,
             kHighsMatrixFormatRowwise, hs, offset, m->cost, m->cl, m->cu,
             m->rl, m->ru, m->start, m->index, m->value);
     }
-    return rc == kHighsStatusOk ? CAT89_OK : CAT89_CALLBACK;
+    return rc == kHighsStatusOk ? submit_hessian(h, m) : CAT89_CALLBACK;
 }
 
 static cat89_status extract(void *h, double *x, cat89_opt_result *result)
