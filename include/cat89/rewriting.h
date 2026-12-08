@@ -56,4 +56,15 @@ cat89_status cat89_rewriting_parallel_independent(cat89_category *category,
     const cat89_rewriting_candidate *a, const cat89_rewriting_candidate *b,
     const cat89_allocator *allocator, int *out);
 
+/* Apply an already selected parallel-independent batch. All candidates
+ * must match the specified original host. Apply in supplied order while
+ * transporting later matches along the surviving context inclusions.
+ * Result is a borrowed category object; no host is mutated. On failure
+ * *out is NULL; intermediate objects may remain category-owned, as for
+ * dpo(). An empty batch returns the original host. */
+cat89_status cat89_rewriting_batch(cat89_category *category,
+    const cat89_obj *host, size_t count,
+    const cat89_rewriting_candidate *candidates,
+    const cat89_allocator *allocator, const cat89_obj **out);
+
 #endif

@@ -25,7 +25,7 @@ header or library is required by standard builds. It rejects unsupported
 coefficient ranges rather than permitting silent solver truncation.
 The adapter deliberately uses a conservative INT_MAX dimension limit.
 The provider reports numerical outcomes and independently checked primal
-witnesses; exact certificates, full termination details, persistent basis reuse, standalone matrix categories and batch rewrite application remain future increments.
+witnesses; exact certificates, full termination details, persistent basis reuse, standalone explicit matrix multiplication and incremental sessions remain future increments.
 
 Build and test:
 - just test
@@ -69,10 +69,12 @@ rewriting exposes nonconstructive admissibility and parallel independence
 checks for monic DPO candidates on a shared ACSet host. Two matches conflict
 when either deletes an element used by the other. rewrite_opt lowers
 all such pairwise conflicts to binary inequalities x_i + x_j <= 1,
-with weighted objective and optional extra resource rows. This selects
-parallel-independent candidates, but does not execute a concurrent batch.
-The initial checker recomputes footprints for pairs; indexed conflict
-construction and residual match transport remain optimizations/follow-ups.
+with weighted objective and optional extra resource rows. This selects parallel-independent candidates. The batch API executes the
+selected matches in order, transporting residual matches via the surviving
+context inclusions; the original host remains immutable. Intermediate
+objects retain the existing ACSet category lifetime. The initial checker
+recomputes footprints for pairs; indexed conflict construction remains
+a future optimization.
 
 ## HiGHS diagnostics and warm starts
 

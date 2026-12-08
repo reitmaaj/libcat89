@@ -14,6 +14,9 @@ static void test_delete_use(void)
     const cat89_obj *empty;
     const cat89_obj *one;
     const cat89_obj *two;
+    const cat89_obj *after;
+    size_t remaining;
+    cat89_rewriting_candidate bad[2];
     size_t sizes[1] = {0};
     size_t component;
     cat89_mor *left = NULL;
@@ -76,6 +79,20 @@ static void test_delete_use(void)
     T_ASSERT(result == CAT89_OPT_OPTIMAL && value > 5.999999 && value < 6.000001);
     T_ASSERT(x[0] < 1e-6 && x[1] > 0.999999 && x[2] > 0.999999);
 #endif
+    T_STATUS(cat89_rewriting_batch(c, two, 2, cand, NULL, &after), CAT89_OK);
+    T_STATUS(cat89_acset_size(c, after, 0, &remaining), CAT89_OK);
+    T_EQ_UL(remaining, 0);
+    T_STATUS(cat89_acset_size(c, two, 0, &remaining), CAT89_OK);
+    T_EQ_UL(remaining, 2);
+    T_STATUS(cat89_rewriting_batch(c, two, 2, cand + 1, NULL, &after), CAT89_OK);
+    T_STATUS(cat89_acset_size(c, after, 0, &remaining), CAT89_OK);
+    T_EQ_UL(remaining, 1);
+    bad[0] = cand[0];
+    bad[1] = cand[2];
+    T_STATUS(cat89_rewriting_batch(c, two, 2, bad, NULL, &after), CAT89_DOMAIN);
+    T_ASSERT(after == NULL);
+    T_STATUS(cat89_rewriting_batch(c, two, 0, NULL, NULL, &after), CAT89_OK);
+    T_ASSERT(cat89_obj_same(c, after, two));
     cat89_opt_release(p);
     cat89_mor_release(c, m1);
     cat89_mor_release(c, m0);
