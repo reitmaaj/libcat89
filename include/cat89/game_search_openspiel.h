@@ -9,10 +9,10 @@ extern "C" {
  * depth 1..128; MCTS supports simulation budgets and seed. Neither
  * currently supports a mandatory node limit. */
 cat89_status cat89_game_search_openspiel_alphabeta(void *ctx,
-    const cat89_game_problem *, const cat89_game_search_options *,
+    const cat89_game_search_problem *, const cat89_game_search_options *,
     cat89_game_search_result *);
 cat89_status cat89_game_search_openspiel_mcts(void *ctx,
-    const cat89_game_problem *, const cat89_game_search_options *,
+    const cat89_game_search_problem *, const cat89_game_search_options *,
     cat89_game_search_result *);
 #ifdef __cplusplus
 }

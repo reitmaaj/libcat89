@@ -311,3 +311,6 @@ test-openspiel:
 	{{CC}} {{STRICT}} -DCAT89_TEST_OPENSPIEL -Iinclude -c test/unit/test_game.c -o build/selected/test_game.tmp
 	{{CXX}} -o build/selected/test_game build/selected/test_game.tmp build/selected/libcat89.a {{OPENSPIEL_LIBS}}
 	./build/selected/test_game
+	{{CC}} {{STRICT}} -DCAT89_TEST_OPENSPIEL -Iinclude -c test/unit/test_game_properties.c -o build/selected/test_game_properties.tmp
+	{{CXX}} -o build/selected/test_game_properties build/selected/test_game_properties.tmp build/selected/libcat89.a {{OPENSPIEL_LIBS}}
+	./build/selected/test_game_properties

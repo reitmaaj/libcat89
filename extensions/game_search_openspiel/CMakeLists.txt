@@ -39,3 +39,12 @@ target_compile_options(cat89_test_game PRIVATE -UNDEBUG -pedantic-errors -Wall -
 target_link_libraries(cat89_test_game PRIVATE cat89_game_openspiel)
 enable_testing()
 add_test(NAME cat89_game_openspiel COMMAND cat89_test_game)
+
+add_executable(cat89_test_game_properties "${CAT89_ROOT}/test/unit/test_game_properties.c")
+set_target_properties(cat89_test_game_properties PROPERTIES C_STANDARD 90 C_STANDARD_REQUIRED ON C_EXTENSIONS OFF)
+target_compile_definitions(cat89_test_game_properties PRIVATE CAT89_TEST_OPENSPIEL)
+target_compile_options(cat89_test_game_properties PRIVATE -UNDEBUG -pedantic-errors -Wall -Wextra -Werror
+    -Wconversion -Wsign-conversion -Wstrict-prototypes)
+target_link_libraries(cat89_test_game_properties PRIVATE cat89_game_openspiel)
+add_test(NAME cat89_game_openspiel_properties COMMAND cat89_test_game_properties)
+add_dependencies(cat89_test_game cat89_test_game_properties)

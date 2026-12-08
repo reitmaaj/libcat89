@@ -4,7 +4,8 @@ Uses immutable successor states; clones share state ownership. No global
 registration or error-handler changes. OpenSpiel's own fatal errors may
 terminate the process; inputs are checked but this is not process isolation.
 Alpha-beta and MCTS; no chance, simultaneous or imperfect information in V1.
-MCTS uses uniform priors and a 64 MiB soft tree-memory target. No hard time,
+MCTS accepts checked custom priors (uniform by default), UCT/PUCT and a
+configurable exploration constant, with a 64 MiB soft tree-memory target. No hard time,
 memory or node budget; only depth or simulations respectively.
 Configure OPENSPIEL_CXXFLAGS and OPENSPIEL_LIBS for your local installation.
 Run just test-openspiel. No automatic dependency downloads.
@@ -16,7 +17,7 @@ OPEN_SPIEL_INSTALL_SYSTEM_DEPS=0 and optional dependencies disabled first.
     cmake -S extensions/game_search_openspiel -B build/openspiel \
       -DOPENSPIEL_SOURCE=/absolute/path/to/open_spiel
     cmake --build build/openspiel --target cat89_test_game -j2
-    ctest --test-dir build/openspiel -R '^cat89_game_openspiel$' --output-on-failure
+    ctest --test-dir build/openspiel -R '^cat89_game_openspiel' --output-on-failure
 
 The game descriptor/context and root state remain borrowed during synchronous
 search. State callbacks must be deterministic and side-effect-free apart

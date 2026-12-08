@@ -5,7 +5,7 @@
 
 typedef struct search
 {
-    const cat89_game_problem *problem;
+    const cat89_game_search_problem *problem;
     size_t player;
     size_t nodes;
     int cutoff;
@@ -37,7 +37,7 @@ static cat89_status visit(search *q, const cat89_game_state *s,
     if (!depth)
     {
         q->cutoff = 1;
-        st = cat89_game_evaluate(q->problem, s, v, 2);
+        st = cat89_game_search_evaluate(q->problem, s, v, 2);
         if (st == CAT89_OK)
             *value = v[q->player];
         return st;
@@ -83,7 +83,7 @@ static cat89_status visit(search *q, const cat89_game_state *s,
 }
 
 cat89_status cat89_game_search_native_alphabeta(void *ctx,
-    const cat89_game_problem *p, const cat89_game_search_options *o,
+    const cat89_game_search_problem *p, const cat89_game_search_options *o,
     cat89_game_search_result *r)
 {
     search q;
@@ -97,7 +97,8 @@ cat89_status cat89_game_search_native_alphabeta(void *ctx,
     if (st != CAT89_OK)
         return st;
     if (p->game->player_count != 2 || !p->game->zero_sum ||
-        o->simulations || o->node_limit || o->seed)
+        o->simulations || o->node_limit || o->seed ||
+        o->mcts_puct || o->mcts_exploration != 0.0)
         return CAT89_NOT_SUPPORTED;
     if (!o->depth || o->depth > 128)
         return CAT89_DOMAIN;
