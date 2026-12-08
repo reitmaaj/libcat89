@@ -22,11 +22,8 @@ static int good(Z3_context context)
     return Z3_get_error_code(context) == Z3_OK;
 }
 
-static Z3_ast numeral(struct encoding *e, size_t n)
+static char *decimal(size_t n, char *s)
 {
-    char buffer[sizeof(size_t) * CHAR_BIT + 1];
-    char *s = buffer + sizeof(buffer) - 1;
-
     *s = '\0';
     do
     {
@@ -34,6 +31,15 @@ static Z3_ast numeral(struct encoding *e, size_t n)
         *s = (char)('0' + n % 10);
         n /= 10;
     } while (n != 0);
+    return s;
+}
+
+static Z3_ast numeral(struct encoding *e, size_t n)
+{
+    char buffer[sizeof(size_t) * CHAR_BIT + 1];
+    char *s;
+
+    s = decimal(n, buffer + sizeof(buffer) - 1);
     return Z3_mk_numeral(e->context, s, e->integers);
 }
 
@@ -55,6 +61,7 @@ static cat89_status bounds(struct encoding *e,
     Z3_ast zero;
     Z3_ast upper;
     Z3_symbol symbol;
+    char name[sizeof(size_t) * CHAR_BIT + 1];
     cat89_status st;
 
     zero = numeral(e, 0);
@@ -69,7 +76,8 @@ static cat89_status bounds(struct encoding *e,
         {
             return st;
         }
-        symbol = Z3_mk_int_symbol(e->context, (int)i);
+        symbol = Z3_mk_string_symbol(e->context,
+                                     decimal(i, name + sizeof(name) - 1));
         if (!good(e->context))
         {
             return CAT89_CALLBACK;
@@ -406,7 +414,7 @@ cat89_status cat89_solver_z3_run(
     {
         return CAT89_INVALID;
     }
-    if (n > (size_t)INT_MAX || options->work_limit > (size_t)UINT_MAX)
+    if (options->work_limit > (size_t)UINT_MAX)
     {
         return CAT89_NOT_SUPPORTED;
     }

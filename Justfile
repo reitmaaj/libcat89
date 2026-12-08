@@ -259,6 +259,8 @@ extension-layout:
 
 # Differential native/Z3 tests; the default suite needs no Z3 installation.
 test-z3:
-	just build-selected "solver_native solver_z3"
+	just build-selected "finset_query solver_native solver_z3"
 	{{CC}} {{STRICT}} -DCAT89_TEST_Z3 -Iinclude -Itest -o build/selected/test_constraint test/unit/test_constraint.c build/selected/libcat89.a {{Z3_LIBS}}
 	./build/selected/test_constraint
+	{{CC}} {{STRICT}} -DCAT89_TEST_Z3 -Iinclude -Itest -o build/selected/test_finset_query test/unit/test_finset_query.c build/selected/libcat89.a {{Z3_LIBS}}
+	./build/selected/test_finset_query

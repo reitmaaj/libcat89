@@ -5,7 +5,7 @@ ISO C89. It models a category directly as
 
     (Ob, Mor, dom, cod, id, compose)
 
-and layers derived categorical structures above that kernel. The category
+and layers derived categorical structures above that core. The category
 core carries no assumption about finiteness, enumerability, decidable equality,
 executable morphisms, canonical forms, or any derived structure. Laws are
 contracts promised by backends; optional checkers verify them when the required
@@ -19,7 +19,7 @@ capabilities exist.
 
 ## Public layout
 
-The core header `cat89.h` is the essential public API: the category kernel
+The core header `cat89.h` is the essential public API: the category core
 (`cat89_category`, `cat89_obj`, `cat89_mor` and their operations), the
 status domain, the allocator, and the orthogonal equality/enumeration
 capabilities.
@@ -50,7 +50,7 @@ gate).
 Each module below passes the workspace `green` matrix (strict C89∩C23 under
 GCC and Clang, clang-tidy, canonical Allman format) and has unit tests:
 
-- category kernel (`status`/`alloc`/`core`)
+- category core (`status`/`alloc`/`core`)
 - equality + enumeration capabilities
 - finite backend (builder, immutable store, category/eq/enumeration)
 - free (path) and thin (preorder) backends
@@ -102,7 +102,7 @@ Justfile recipes (including `just sanitize`) are the gates of record.
 
 ## Status
 
-The v1 scope is implemented and green: the category kernel, orthogonal
+The v1 scope is implemented and green: the category core, orthogonal
 capabilities, the concrete backends (finite/free/thin), the 1-categorical
 algebra, the wrapper categories, universal structure (diagrams, cones,
 limits/colimits, and the finite universal-construction finders), the exhaustive
@@ -187,3 +187,8 @@ Install Z3 development headers/library only for that profile. Set Z3_CFLAGS
 and Z3_LIBS for nonstandard installations. The initial solver IR supports
 finite-domain variables, equality, disequality and allowed tuple tables;
 SAT witnesses are validated independently and UNKNOWN is never UNSAT.
+
+The finset_query extension demonstrates categorical lowering with exact
+left and right factorization queries. Supply either native or Z3 solver
+callbacks; a satisfying model yields an ordinary FinSet morphism, checked
+against the original composition equation.

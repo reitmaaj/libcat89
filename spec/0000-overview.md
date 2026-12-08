@@ -24,13 +24,13 @@ requirement on a lower layer.
 
 ## Invariants (abridged)
 
-- CAT-I1 minimal category kernel (dom/cod/identity/compose plus raw-handle
+- CAT-I1 minimal category core (dom/cod/identity/compose plus raw-handle
   provenance probes).
 - CAT-I2 core depends on no derived structure.
 - CAT-I3 derived structures wrap ordinary morphisms; no morphism subclass/flag.
 - CAT-I4 capabilities (equality/enumeration/hash/finite) are optional.
 - CAT-I5 no decidable-equality assumption in generic operations.
-- CAT-I6 no finiteness/enumeration assumption in the kernel.
+- CAT-I6 no finiteness/enumeration assumption in the core.
 - CAT-I7 morphisms need not execute.
 - CAT-I8 laws are explicit contracts; checking is separate.
 - CAT-I9 universal properties are first-class (factorization, not bare cones).
@@ -53,7 +53,7 @@ reusable oracle for every higher layer.
 
 All workstreams in scope are landed on `main`:
 
-- W1-W4: kernel, algebra, wrapper categories, shapes, and the finite
+- W1-W4: core, algebra, wrapper categories, shapes, and the finite
   universal-construction finders (binary product/coproduct, equalizer/
   coequalizer, pullback/pushout) returning genuine `cat89_limit`/`cat89_colimit`
   over the relevant shape diagram with a working universal `factor`.

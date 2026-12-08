@@ -107,3 +107,15 @@ The Z3 adapter depends on constraint only and is optional. This first IR
 does not yet encode arbitrary categorical queries, quantified SMT formulas,
 incremental solving, projected enumeration or proof certificates. These are
 subsequent layers rather than requirements on the category core.
+
+## First categorical lowering
+
+finset_query implements exact finite-set left and right factorization. The
+unknown function is a family of bounded variables indexed by its source.
+For a right factor, each variable is restricted to the appropriate fibre of
+the known function. For a left factor, each input of the known function
+restricts the corresponding variable to its target value. These encodings
+are sound and complete for finite total functions; reconstructed SAT
+morphisms are checked by actual composition and pointwise equality.
+The extension accepts any constraint solver and has no dependency on Z3.
+This is the first concrete query adapter, not yet a general query language.

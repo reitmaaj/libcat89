@@ -4,7 +4,7 @@ Status: initial implementation, pending build and verification gates.
 
 ## Architecture
 
-The category kernel and its public ABI remain unchanged. New capabilities
+The category core and its public ABI remain unchanged. New capabilities
 and structures are category-bound, optional, and use the same allocator,
 status and ownership conventions as v1. Backend-specific context access
 checks the backend's private callback identity before casting the context.

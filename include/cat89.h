@@ -41,7 +41,7 @@ const char *cat89_status_name(cat89_status status);
  * contract. Immutable static storage; allocation free; total. */
 const char *cat89_status_message(cat89_status status);
 
-/* cat89_core.h - the minimal category kernel.
+/* cat89_core.h - the minimal category core.
  *
  * A category is represented by opaque handles (cat89_category, cat89_obj,
  * cat89_mor). A backend supplies the category_ops below and promises the
