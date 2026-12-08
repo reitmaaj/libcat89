@@ -177,4 +177,13 @@ Standard, core, foundation, selected and full builds use distinct archive
 locations, except that the standard build retains build/libcat89.a. The
 foundation and selected tests link every object to detect unresolved
 dependencies; the full bundled regression suite remains just test.
-No solver dependency has been introduced.
+The standard profile includes the solver-independent finite-domain
+constraint extension and exhaustive native reference solver. Z3 is optional:
+
+    make EXTENSIONS="solver_native solver_z3" build
+    just test-z3
+
+Install Z3 development headers/library only for that profile. Set Z3_CFLAGS
+and Z3_LIBS for nonstandard installations. The initial solver IR supports
+finite-domain variables, equality, disequality and allowed tuple tables;
+SAT witnesses are validated independently and UNKNOWN is never UNSAT.

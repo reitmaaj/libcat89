@@ -1,4 +1,6 @@
 CC := env_var_or_default("CC", "cc")
+Z3_CFLAGS := env_var_or_default("Z3_CFLAGS", "")
+Z3_LIBS := env_var_or_default("Z3_LIBS", "-lz3")
 GREEN := env_var_or_default("GREEN", "../green/.agent/tmp/build/green")
 STRICT := "-std=c89 -pedantic-errors -Wall -Wextra -Werror -Wconversion -Wsign-conversion -Wstrict-prototypes -Wmissing-prototypes -Wold-style-definition -Wundef -Wshadow -Wformat=2 -Wno-long-long"
 
@@ -235,7 +237,8 @@ build-profile profile extensions="":
 	fi; \
 	for f in $sources; do \
 	    name=$(basename "$f" .c); \
-	    {{CC}} {{STRICT}} -Iinclude -Isrc -c "$f" -o "build/{{profile}}/$name.o" || exit 1; \
+	    case "$f" in extensions/solver_z3/*) extra="{{Z3_CFLAGS}}" ;; *) extra="" ;; esac; \
+	    {{CC}} {{STRICT}} $extra -Iinclude -Isrc -c "$f" -o "build/{{profile}}/$name.o" || exit 1; \
 	done
 	ar rcs build/{{profile}}/libcat89.a build/{{profile}}/*.o
 
@@ -247,8 +250,15 @@ test-foundation: build-foundation
 
 test-selected extensions:
 	just build-selected {{quote(extensions)}}
-	{{CC}} {{STRICT}} -Iinclude -Itest -o build/selected/test_extension test/unit/test_extension.c build/selected/*.o
+	@libs=""; if [ -f build/selected/cat89_solver_z3.o ]; then libs="{{Z3_LIBS}}"; fi; \
+	{{CC}} {{STRICT}} -Iinclude -Itest -o build/selected/test_extension test/unit/test_extension.c build/selected/*.o $libs
 	./build/selected/test_extension
 
 extension-layout:
 	sh scripts/test-extension-layout.sh
+
+# Differential native/Z3 tests; the default suite needs no Z3 installation.
+test-z3:
+	just build-selected "solver_native solver_z3"
+	{{CC}} {{STRICT}} -DCAT89_TEST_Z3 -Iinclude -Itest -o build/selected/test_constraint test/unit/test_constraint.c build/selected/libcat89.a {{Z3_LIBS}}
+	./build/selected/test_constraint

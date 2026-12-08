@@ -8,3 +8,6 @@ finset              standard    shape
 span                standard    finset
 reachability        standard    finset
 fixpoint            standard
+constraint          standard
+solver_native       standard    constraint
+solver_z3           optional    constraint

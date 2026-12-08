@@ -88,3 +88,22 @@ standard extensions; selected builds only requested extensions and their
 dependencies; full selects all. Each profile has a separate output archive.
 A whole-object link test guards against accidental foundation-to-extension
 dependencies. Public header locations remain compatible with v2.
+
+## Solver extension: finite-domain first increment
+
+Constraint problems are explicit finite-domain CSPs with equality, inequality
+and allowed tuple relations. A relation with zero rows is false; a nonempty
+zero-arity relation is true. Domains of size zero are unsatisfiable. Builders
+copy caller data, check bounds and arithmetic, and publish changes only on
+success. Solver providers receive a temporary assignment buffer; the common
+wrapper validates SAT assignments before copying them out. UNSAT is a
+provider completeness contract; UNKNOWN is not a negative result.
+
+solver_native enumerates all finite assignments as an independent reference.
+solver_z3 translates each finite variable to a bounded Z3 integer and each
+table to a disjunction of row conjunctions. It uses independent contexts,
+solver-local resource/timeout parameters and explicit resource cleanup.
+The Z3 adapter depends on constraint only and is optional. This first IR
+does not yet encode arbitrary categorical queries, quantified SMT formulas,
+incremental solving, projected enumeration or proof certificates. These are
+subsequent layers rather than requirements on the category core.
