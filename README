@@ -237,3 +237,10 @@ checks. They do not require enumeration of the ambient category.
 
 Generic nonsymmetric coloured operad operations and a concrete typed
 acyclic wiring-diagram extension support profile-checked box substitution.
+
+Numerical optimization (optional HiGHS provider)
+------------------------------------------------
+optimization and openopt are standard solver-independent extensions for
+sparse LP/MILP model construction, validated primal witnesses and gluing
+models along shared variable ports. solver_highs is an optional C API
+adapter, independent of Z3. See spec/0010-optimization.md and just test-highs.

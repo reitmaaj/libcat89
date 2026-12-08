@@ -37,6 +37,7 @@ build() {
         name=$(basename "$f" .c)
         case "$f" in
             extensions/solver_z3/*) extra=${Z3_CFLAGS:-} ;;
+            extensions/solver_highs/*) extra=${HIGHS_CFLAGS:--I/usr/include/highs} ;;
             *) extra="" ;;
         esac
         # shellcheck disable=SC2086
@@ -82,5 +83,12 @@ if [ "${WITH_Z3:-0}" = 1 ]; then
         link -DCAT89_TEST_Z3 -Iinclude -Itest "test/unit/test_$name.c" "$dir/libcat89.a" ${Z3_LIBS:--lz3} -o "$dir/test_$name"
         "$dir/test_$name"
     done
+fi
+if [ "${WITH_HIGHS:-0}" = 1 ]; then
+    build selected openopt solver_highs
+    dir="$out/selected"
+    # shellcheck disable=SC2086
+    link -DCAT89_TEST_HIGHS -Iinclude -Itest test/unit/test_optimization.c "$dir/libcat89.a" ${HIGHS_LIBS:--lhighs} -o "$dir/test_optimization"
+    "$dir/test_optimization"
 fi
 printf 'Extension verification completed: compiler=%s standard=%s\n' "$cc" "$std"

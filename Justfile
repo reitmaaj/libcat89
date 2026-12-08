@@ -1,6 +1,8 @@
 CC := env_var_or_default("CC", "cc")
 Z3_CFLAGS := env_var_or_default("Z3_CFLAGS", "")
 Z3_LIBS := env_var_or_default("Z3_LIBS", "-lz3")
+HIGHS_CFLAGS := env_var_or_default("HIGHS_CFLAGS", "-I/usr/include/highs")
+HIGHS_LIBS := env_var_or_default("HIGHS_LIBS", "-lhighs")
 GREEN := env_var_or_default("GREEN", "../green/.agent/tmp/build/green")
 STRICT := "-std=c89 -pedantic-errors -Wall -Wextra -Werror -Wconversion -Wsign-conversion -Wstrict-prototypes -Wmissing-prototypes -Wold-style-definition -Wundef -Wshadow -Wformat=2 -Wno-long-long"
 
@@ -237,7 +239,7 @@ build-profile profile extensions="":
 	fi; \
 	for f in $sources; do \
 	    name=$(basename "$f" .c); \
-	    case "$f" in extensions/solver_z3/*) extra="{{Z3_CFLAGS}}" ;; *) extra="" ;; esac; \
+	    case "$f" in extensions/solver_z3/*) extra="{{Z3_CFLAGS}}" ;; extensions/solver_highs/*) extra="{{HIGHS_CFLAGS}}" ;; *) extra="" ;; esac; \
 	    {{CC}} {{STRICT}} $extra -Iinclude -Isrc -c "$f" -o "build/{{profile}}/$name.o" || exit 1; \
 	done
 	ar rcs build/{{profile}}/libcat89.a build/{{profile}}/*.o
@@ -251,6 +253,7 @@ test-foundation: build-foundation
 test-selected extensions:
 	just build-selected {{quote(extensions)}}
 	@libs=""; if [ -f build/selected/cat89_solver_z3.o ]; then libs="{{Z3_LIBS}}"; fi; \
+	if [ -f build/selected/cat89_solver_highs.o ]; then libs="$libs {{HIGHS_LIBS}}"; fi; \
 	{{CC}} {{STRICT}} -Iinclude -Itest -o build/selected/test_extension test/unit/test_extension.c build/selected/*.o $libs
 	./build/selected/test_extension
 
@@ -269,3 +272,9 @@ test-z3:
 
 verify-extension:
 	sh scripts/verify-extension.sh
+
+# Optional LP/MILP differential tests (independent of Z3).
+test-highs:
+	just build-selected "openopt solver_highs"
+	{{CC}} {{STRICT}} -DCAT89_TEST_HIGHS -Iinclude -Itest -o build/selected/test_optimization test/unit/test_optimization.c build/selected/libcat89.a {{HIGHS_LIBS}}
+	./build/selected/test_optimization

@@ -21,3 +21,7 @@ finrel              standard    finset
 fincospan           standard    finset
 gat                 standard
 wiring              standard
+
+optimization        standard
+openopt             standard    optimization
+solver_highs        optional    optimization

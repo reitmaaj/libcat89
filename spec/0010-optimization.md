@@ -1,0 +1,36 @@
+# Numerical optimization, first increment
+
+The category core, finite-domain constraint IR, native CSP solver and Z3
+provider remain unchanged. No translation or fallback routing connects
+these independent problem families.
+
+The standard optimization extension owns sparse LP/MILP models with
+explicit bounds, variable domains and linear objective including offset.
+A model has immutable borrowed row views, checked allocation, and
+independent primal validation. The typed callback receives a private
+buffer. An invalid claimed primal yields CALLBACK rather than committing
+a false witness. Provider optimality and infeasibility are numerical
+claims, not exact certificates. Tolerance applies in original units.
+
+The standard openopt extension glues models through equalities of
+designated boundary variables, retaining both copies as an extended
+formulation of the pushout identification. Objectives sum, with matching
+senses required. Zero ports is disjoint sum. This is not a categorical
+equality capability or a complete decorated-cospan backend yet.
+
+The optional solver_highs extension translates sparse row-major LP/MILP
+models through the HiGHS C API, with per-call solver contexts. No HiGHS
+header or library is required by standard builds. It rejects unsupported
+coefficient ranges rather than permitting silent solver truncation.
+The adapter deliberately uses a conservative INT_MAX dimension limit.
+The provider reports numerical outcomes and independently checked primal
+witnesses; duals, certificates, termination details, warm starts, quadratic
+models, general polyhedral relation categories and network/rewrite
+formulation helpers remain future increments.
+
+Build and test:
+- just test
+- HIGHS_CFLAGS="-I/path/to/highs" HIGHS_LIBS="-L/path/to/lib -lhighs" just test-highs
+- WITH_HIGHS=1 HIGHS_CFLAGS=... HIGHS_LIBS=... sh scripts/verify-extension.sh
+
+See https://ergo-code.github.io/HiGHS/stable/interfaces/c_api/.
