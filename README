@@ -192,3 +192,7 @@ The finset_query extension demonstrates categorical lowering with exact
 left and right factorization queries. Supply either native or Z3 solver
 callbacks; a satisfying model yields an ordinary FinSet morphism, checked
 against the original composition equation.
+
+General finite-diagram constructive limits and colimits are available via
+cat89/construct.h and cat89/finset_construct.h. The specialized indexed
+pullback remains available independently.

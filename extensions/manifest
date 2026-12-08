@@ -12,3 +12,4 @@ constraint          standard
 solver_native       standard    constraint
 solver_z3           optional    constraint
 finset_query        standard    finset constraint
+finset_construct    standard    finset
