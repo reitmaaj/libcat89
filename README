@@ -211,3 +211,6 @@ extension supports native or Z3 homomorphism and injective-match search.
 
 The rewriting extension implements monic DPO rewriting of finite ACSet
 instances, checks dangling conditions, and returns both pushout squares.
+
+The finrel extension implements sparse finite relations, Boolean relational
+composition, converse and the support of a span (forgetting multiplicity).
