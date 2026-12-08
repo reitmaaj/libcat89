@@ -226,3 +226,7 @@ Self-contained compiler-only verification (no just or sibling green needed):
     SANITIZE=1 sh scripts/verify-extension.sh
 
 The full project green, formatting and ABI gates remain separate requirements.
+
+The gat extension checks explicitly parameterized dependent-sort generalized
+algebraic signatures and equations and evaluates typed terms in models.
+The initial fragment uses structural type conversion after substitution.
