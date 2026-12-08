@@ -234,3 +234,6 @@ The initial fragment uses structural type conversion after substitution.
 Generic monad and comonad witnesses retain an endofunctor and its two
 structure transformations, with local unit/counit and (co)associativity
 checks. They do not require enumeration of the ambient category.
+
+Generic nonsymmetric coloured operad operations and a concrete typed
+acyclic wiring-diagram extension support profile-checked box substitution.

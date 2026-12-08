@@ -20,3 +20,4 @@ rewriting           standard    acset
 finrel              standard    finset
 fincospan           standard    finset
 gat                 standard
+wiring              standard
