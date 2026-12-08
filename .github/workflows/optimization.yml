@@ -1,7 +1,7 @@
 name: Optimization verification
 on:
   push:
-    branches: [v2-optimization]
+    branches: [v2-optimization, v2-optimization-transition]
   workflow_dispatch:
 permissions:
   contents: read
