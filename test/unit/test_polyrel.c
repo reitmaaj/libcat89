@@ -95,10 +95,73 @@ static void test_empty_and_repeated_ports(void)
     cat89_openopt_release(empty);
 }
 
+static void test_category(void)
+{
+    cat89_category *c = NULL;
+    cat89_category *linear = NULL;
+    const cat89_obj *a;
+    const cat89_obj *b;
+    const cat89_obj *foreign;
+    const cat89_obj *domain;
+    const cat89_obj *codomain;
+    cat89_mor *f = NULL;
+    cat89_mor *id = NULL;
+    cat89_mor *g = NULL;
+    cat89_mor *sum = NULL;
+    cat89_mor *bad = NULL;
+    cat89_opt_problem *p = NULL;
+    size_t col = 0;
+    size_t dimension;
+    double factor = 2.0;
+    double x = 3.0;
+    double y = 7.0;
+    double witness[3] = {3.0, 7.0, 7.0};
+    double value;
+    int valid;
+    cat89_polyrel_affine_row r = {1, NULL, NULL, 1.0};
+    r.columns = &col;
+    r.values = &factor;
+    T_STATUS(cat89_polyrel_category_new(CAT89_POLYREL_AFFINE, NULL, &c),
+        CAT89_OK);
+    T_STATUS(cat89_polyrel_category_new(CAT89_POLYREL_LINEAR, NULL, &linear),
+        CAT89_OK);
+    T_STATUS(cat89_polyrel_obj(c, 1, &a), CAT89_OK);
+    T_STATUS(cat89_polyrel_obj(c, 2, &b), CAT89_OK);
+    T_STATUS(cat89_polyrel_obj(linear, 1, &foreign), CAT89_OK);
+    T_ASSERT(!cat89_owns_obj(c, foreign));
+    T_STATUS(cat89_polyrel_map(linear, foreign, foreign, &r, 1, &bad),
+        CAT89_DOMAIN);
+    T_ASSERT(bad == NULL);
+    T_STATUS(cat89_polyrel_map(c, a, a, &r, 1, &f), CAT89_OK);
+    T_STATUS(cat89_identity(c, a, &id), CAT89_OK);
+    T_STATUS(cat89_compose(c, id, f, &g), CAT89_OK);
+    T_STATUS(cat89_dom(c, g, &domain), CAT89_OK);
+    T_STATUS(cat89_cod(c, g, &codomain), CAT89_OK);
+    T_ASSERT(cat89_obj_same(c, domain, a) && cat89_obj_same(c, codomain, a));
+    T_STATUS(cat89_polyrel_membership(cat89_polyrel_graph(c, g), &x, 1,
+        &y, 1, NULL, &p), CAT89_OK);
+    T_STATUS(cat89_opt_validate(p, witness, 3, 0.0, &valid, &value), CAT89_OK);
+    T_ASSERT(valid);
+    T_STATUS(cat89_polyrel_direct_sum(c, f, id, &sum), CAT89_OK);
+    T_STATUS(cat89_dom(c, sum, &domain), CAT89_OK);
+    T_ASSERT(cat89_obj_same(c, domain, b));
+    T_STATUS(cat89_polyrel_dimension(c, domain, &dimension), CAT89_OK);
+    T_EQ_UL(dimension, 2);
+    T_ASSERT(cat89_polyrel_graph(linear, f) == NULL);
+    cat89_opt_release(p);
+    cat89_mor_release(c, f);
+    cat89_mor_release(c, id);
+    cat89_mor_release(c, g);
+    cat89_mor_release(c, sum);
+    cat89_category_release(c);
+    cat89_category_release(linear);
+}
+
 int main(void)
 {
     T_START();
     test_affine_compose();
     test_empty_and_repeated_ports();
+    test_category();
     return T_END() ? 0 : 1;
 }

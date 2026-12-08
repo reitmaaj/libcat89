@@ -83,3 +83,14 @@ It returns available LP/QP reduced costs and row duals, MIP bounds and
 gap, and a time-limit indicator. Dual arrays are published only after
 primal validation. No exact certificates or persistent session/basis
 reuse are claimed. MIP results do not carry LP duals.
+
+## Category backends
+
+The polyrel extension exposes three category backends through an explicit
+kind: linear maps, affine maps and polyhedral relations. Objects are
+finite-dimensional real spaces, morphisms are sparse extended graphs.
+Composition and direct sum retain equations instead of rounding matrix
+products. The linear backend rejects translations; only the relation
+backend admits arbitrary polyhedral feasibility models. The category
+laws hold denotationally; no tolerance-based equality capability is
+introduced. Graph membership still uses numerical optimization.
