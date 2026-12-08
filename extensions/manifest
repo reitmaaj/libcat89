@@ -18,3 +18,4 @@ acset               standard    presentation
 acset_query         standard    acset constraint
 rewriting           standard    acset
 finrel              standard    finset
+fincospan           standard    finset

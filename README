@@ -214,3 +214,6 @@ instances, checks dangling conditions, and returns both pushout squares.
 
 The finrel extension implements sparse finite relations, Boolean relational
 composition, converse and the support of a span (forgetting multiplicity).
+
+The fincospan extension implements finite cospans modulo apex isomorphism.
+Unlike corelations, it preserves isolated apex elements through composition.
